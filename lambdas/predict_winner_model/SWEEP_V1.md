@@ -56,7 +56,7 @@ The owner plans to start real trading with about $1,000, so every paper order al
 - **`sweep_catch` Lambda** (il-central-1, same Docker image, handler `sweep.lambda_handler`, EventBridge rule `sweep_catch-5min` = `rate(5 minutes)`, 240 s timeout, 1 GB; `sweep.py`): each run takes about 5 s.
   - It skips new orders if the universe is more than 6.5 h old.
   - **Firestore it writes:**
-    - `meta/sweep_state`: `orders` of the last run and `cool` (cooldowns).
+    - `meta/sweep_state`: `orders` of the last run, `pending` (orders whose trades could not be read because of a Polymarket outage; re-checked for up to 60 min, each live until `until_ts`, when the next run replaced it) and `cool` (cooldowns).
     - `meta/sweep_status`: last run summary, the resting orders now (each with its `sm` shares), the `locked_usd` and `sm` (budget, orders and $ locked in the $1,000 version); read by the site.
     - `sweep_positions/{uid}_{o}_{s}_{lvl}_{fill_ts}`: one document per fill. Fields include `c, L, T, q, through_shares, q_exit, status` (`open` / `held` / `closed`), `how` (`target`, `liquidated`, `target+liquidated`, `held to result`), `pnl`, `stake`, `fill_ts` and `kick_ts`.
 - **Site** (Flask on Cloud Run, `site/`): route `/sweep`, tab "Panic catcher" (Hebrew "תופס פאניקה"), template `templates/sweep.html`.

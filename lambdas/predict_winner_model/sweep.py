@@ -46,6 +46,7 @@ SM_BUDGET = float(os.environ.get("SWEEP_SM_BUDGET", "800"))    # of a $1,000 ban
 SM_SHARES, SM_MIN = 100.0, 5.0
 SM_PRIORITY = [(-1, 0), (-1, 1), (1, 0), (1, 1), (-1, 2), (1, 2)]   # "No" first, nearest kickoff first
 MAX_ORDER_AGE_MIN = 20       # an order missed by a failed run is checked for at most this long
+CARRY_MAX_MIN = 60           # orders whose trades could not be read (Polymarket outage) are re-checked for this long
 UNIVERSE_MAX_AGE_H = 6.5
 TOL = 5e-5
 TRADES = "https://data-api.polymarket.com/v2/trades"
@@ -170,13 +171,16 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
     st_ref = meta.document("sweep_state"); st = st_ref.get().to_dict() or {}
     games = {g["uid"]: g for g in uni.get("games", [])}
     cool = {k: v for k, v in (st.get("cool") or {}).items() if v > now_ts}
-    res = dict(run=now.isoformat(), checked_orders=len(st.get("orders") or []), fills=0, exits=0, liquidated=0, held=0,
+    # orders of the last run, plus older ones whose trades could not be read then (each live until its until_ts)
+    to_check = [o for o in (st.get("orders") or []) + (st.get("pending") or [])
+                if now_ts - o.get("until_ts", o["placed_ts"]) <= CARRY_MAX_MIN * 60]
+    res = dict(run=now.isoformat(), checked_orders=len(to_check), fills=0, exits=0, liquidated=0, held=0,
                settled=0, orders=0, games_quoted=0, errors=0)
 
     # ---------------- trades needed: last run's orders + open positions
     pos_docs = [(d.id, d.to_dict()) for d in db.collection(POS_COL).where("status", "in", ["open", "held"]).stream()]
     need = {}
-    for o in st.get("orders") or []:
+    for o in to_check:
         need[o["cond"]] = min(need.get(o["cond"], 10 ** 12), o["placed_ts"])
     for pid, p in pos_docs:
         if p["status"] == "open":                     # liquidation (kick-5) also needs the bids of the final 2 hours
@@ -199,14 +203,19 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
                 tape.update(r)
 
     # ---------------- 1. fills of last run's orders
-    new_pos = []
-    for o in st.get("orders") or []:
+    new_pos, pending = [], []
+    for o in sorted(to_check, key=lambda o: o["placed_ts"]):
         m = tape.get(o["cond"])
-        if m is None:
+        if m is None:                                  # trades not readable now: check this order on a later run
+            pending.append(dict(o, until_ts=o.get("until_ts", now_ts))); res["carried"] = res.get("carried", 0) + 1
+            continue
+        key = f'{o["uid"]}_{o["o"]}_{o["s"]}_{o["lvl"]}'
+        if cool.get(key, 0) > o["placed_ts"]:          # an earlier (carried) order of the same bid already filled
             continue
         until = min(now_ts, o["placed_ts"] + MAX_ORDER_AGE_MIN * 60, o["kick_ts"] - STOP_MIN * 60)
         px, bid_hit, _ = ours(m, o["s"])
-        hit = bid_hit & (px < o["L"] - TOL) & (m.ts >= o["placed_ts"]) & (m.ts <= until)
+        live = (m.ts <= until) if "until_ts" not in o else (m.ts < min(until + 1, o["until_ts"]))  # carried: until replaced
+        hit = bid_hit & (px < o["L"] - TOL) & (m.ts >= o["placed_ts"]) & live
         if not hit.any():
             continue
         i = int(np.flatnonzero(hit.values)[0])
@@ -215,7 +224,6 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
         q = min(SHARES, through)
         q_sm = min(o.get("sm") or 0.0, through)
         g = games.get(o["uid"], {})
-        key = f'{o["uid"]}_{o["o"]}_{o["s"]}_{o["lvl"]}'
         cool[key] = int(m.ts.iloc[i]) + COOL_MIN * 60
         pid = f'{key}_{int(m.ts.iloc[i])}'
         doc = dict(model_name=MODEL, game_id=o["uid"], outcome=o["o"], side=o["s"], level=o["lvl"],
@@ -331,7 +339,7 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
     for pid, p in updates.items():
         batch.set(db.collection(POS_COL).document(pid), p)
     batch.commit()
-    st_ref.set(dict(orders=orders, cool=cool, last_run=now.isoformat()))
+    st_ref.set(dict(orders=orders, pending=pending, cool=cool, last_run=now.isoformat()))
     live = sorted(orders, key=lambda o: o["kick_ts"])
     meta.document("sweep_status").set(dict(
         last_run=now.isoformat(), universe_updated=uni.get("updated"), games_in_window=len(todo),
