@@ -111,6 +111,20 @@ TEXT = {
 }
 
 
+@app.before_request
+def one_url_per_page():
+    """Each page has exactly one address per language: '/x' (English) and '/x?lang=he' (Hebrew). Variants that only
+    repeat the default (?lang=en, ?lang=hebrew, empty filters) are redirected permanently, so search engines stop
+    finding duplicates ("Alternate page with proper canonical tag" in Search Console)."""
+    args = request.args.to_dict()
+    clean = {k: v for k, v in args.items() if v not in ('', None)}
+    lang = clean.pop('lang', None)
+    if lang in ('he', 'hebrew'):
+        clean['lang'] = 'he'
+    if clean != args:
+        return redirect(request.path + (f"?{urlencode(clean)}" if clean else ''), code=301)
+
+
 def _lang():
     return 'he' if request.args.get('lang') in ('he', 'hebrew') else 'en'
 
@@ -448,7 +462,8 @@ def helpers():
         en = SITE_URL + request.path
         he = en + '?lang=he'
         return dict(canonical=he if request.args.get('lang') in ('he', 'hebrew') else en, en=en, he=he)
-    return dict(url=url, year=datetime.now().year, SEO=SEO, SITE_URL=SITE_URL, seo_links=seo_links)
+    hl = 'he' if _lang() == 'he' else None      # link parameter: English pages carry no lang= at all
+    return dict(url=url, hl=hl, year=datetime.now().year, SEO=SEO, SITE_URL=SITE_URL, seo_links=seo_links)
 
 
 if __name__ == '__main__':

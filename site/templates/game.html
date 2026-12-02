@@ -4,7 +4,7 @@
 {% block robots %}{% if not g %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block jsonld %}{% if jsonld %}<script type="application/ld+json">{{ jsonld | tojson }}</script>{% endif %}{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('games', lang=lang) }}">← {{ t.games }}</a></p>
+<p><a href="{{ url_for('games', lang=hl) }}">← {{ t.games }}</a></p>
 {% if not g %}
   <div class="card"><p class="empty">Game {{ game_id }} is not open any more (games leave this list at kickoff).</p></div>
 {% else %}

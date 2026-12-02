@@ -40,15 +40,15 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="{{ url_for('dashboard', lang=lang) }}"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>AI Sport Better</span></a>
+    <a class="brand" href="{{ url_for('dashboard', lang=hl) }}"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>AI Sport Better</span></a>
     <nav class="nav">
-      <a href="{{ url_for('dashboard', lang=lang) }}" class="{{ 'on' if page == 'dashboard' }}">{{ t.dashboard }}</a>
-      <a href="{{ url_for('games', lang=lang) }}" class="{{ 'on' if page == 'games' }}">{{ t.games }}</a>
-      <a href="{{ url_for('sweep', lang=lang) }}" class="{{ 'on' if page == 'sweep' }}">{{ t.sweep }}</a>
-      <a href="{{ url_for('about', lang=lang) }}" class="{{ 'on' if page == 'about' }}">{{ t.about }}</a>
+      <a href="{{ url_for('dashboard', lang=hl) }}" class="{{ 'on' if page == 'dashboard' }}">{{ t.dashboard }}</a>
+      <a href="{{ url_for('games', lang=hl) }}" class="{{ 'on' if page == 'games' }}">{{ t.games }}</a>
+      <a href="{{ url_for('sweep', lang=hl) }}" class="{{ 'on' if page == 'sweep' }}">{{ t.sweep }}</a>
+      <a href="{{ url_for('about', lang=hl) }}" class="{{ 'on' if page == 'about' }}">{{ t.about }}</a>
     </nav>
     <div class="tools">
-      {% if lang == 'he' %}<a class="btn" href="{{ url(lang='en') }}" lang="en">English</a>
+      {% if lang == 'he' %}<a class="btn" href="{{ url(lang=None) }}" lang="en">English</a>
       {% else %}<a class="btn" href="{{ url(lang='he') }}" lang="he">עברית</a>{% endif %}
       <button class="btn" id="theme" type="button" aria-label="Toggle dark mode">◐</button>
     </div>

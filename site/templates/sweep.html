@@ -62,8 +62,8 @@
   <h2>Holding ({{ open | length }})</h2>
   {% if open %}
   <div class="table-wrap"><table>
-    <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>Bought</th><th class="n">Before dump</th><th class="n">Paid</th>
-      <th class="n">Shares</th><th class="n">Sell at</th><th class="n">Sold</th><th class="hide-sm">Filled</th><th>Status</th></tr></thead>
+    <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>We bought</th><th class="n">Price before the dump</th><th class="n">We paid</th>
+      <th class="n">Shares</th><th class="n">Sell target</th><th class="n">Sold</th><th class="hide-sm">Filled</th><th>Status</th></tr></thead>
     <tbody>
     {% for r in open %}
       <tr>
@@ -82,9 +82,15 @@
 
   <h3>Closed ({{ closed | length }})</h3>
   {% if closed %}
+  <p class="small muted">How to read a row: someone sold in a panic, and the price fell through our waiting buy order, so we
+    bought <b>Shares</b> at <b>We paid</b>, below the <b>Price before the dump</b>. We then offered them at the
+    <b>Sell target</b> (that earlier price). "Sold at target" means buyers took them all there; "Sold before kickoff"
+    means what was left was sold 5 minutes before kickoff at the price shown. "Not X" means we bought the share that wins
+    if X does <i>not</i> happen. The last two columns show the same trade in the $1,000 version; "–" means that version
+    had no money on this order at the time (its $800 was in orders on other games).</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>Bought</th><th class="n">Before dump</th><th class="n">Paid</th>
-      <th class="n">Shares</th><th class="n">Sell at</th><th>How</th><th class="n">P&amp;L $</th><th class="n">Return</th><th class="n hide-sm">{{ t.running }}</th>
+    <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>We bought</th><th class="n">Price before the dump</th><th class="n">We paid</th>
+      <th class="n">Shares</th><th class="n">Sell target</th><th>How</th><th class="n">P&amp;L $</th><th class="n">Return</th><th class="n hide-sm">{{ t.running }}</th>
       <th class="n">$1,000 version: shares</th><th class="n">P&amp;L $</th></tr></thead>
     <tbody>
     {% for r in closed %}
