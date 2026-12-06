@@ -62,9 +62,9 @@ SEO = {
         sweep=('Panic catcher: buying panic sales on Polymarket soccer',
                'A live paper-trading bot that rests deep buy orders before kickoff and catches panic sales on '
                'Polymarket soccer markets: every fill, exit and P&L.'),
-        news=('News catcher: following heavy draw bets before kickoff on Polymarket',
-              'A live paper-trading bot that buys the draw when someone bets heavily on it shortly before kickoff, '
-              'and holds it to the result: every signal, price and result.'),
+        insider=('Insider follower: copying wallets that see cancellations coming on Polymarket',
+                 'A live paper-trading bot that copies a few Polymarket wallets with a strong record of betting the draw '
+                 'or against a team shortly before a game is postponed or cancelled: every copy, price and result.'),
         about=('How the AI betting models work',
                'How the site works: Winner odds, Polymarket prices, game matching, the five models and how paper '
                'bets are placed and settled.')),
@@ -78,9 +78,9 @@ SEO = {
         sweep=('תופס פאניקה: קנייה במכירות פאניקה בפולימרקט',
                'בוט מסחר מדומה שמציב פקודות קנייה עמוקות לפני המשחק ותופס מכירות פאניקה בשווקי הכדורגל של '
                'פולימרקט: כל מילוי, מכירה ורווח.'),
-        news=('תופס חדשות: עוקב אחרי הימורים כבדים על תיקו לפני המשחק בפולימרקט',
-              'בוט מסחר מדומה שקונה תיקו כשמישהו מהמר עליו בכבדות לפני שריקת הפתיחה, ומחזיק עד התוצאה: כל אות, '
-              'מחיר ותוצאה.'),
+        insider=('עוקב מקורבים: מעתיק ארנקים שרואים ביטולים מראש בפולימרקט',
+                 'בוט מסחר מדומה שמעתיק כמה ארנקים בפולימרקט עם רקורד חזק של הימור על תיקו או נגד קבוצה זמן קצר לפני '
+                 'שמשחק נדחה או מבוטל: כל העתקה, מחיר ותוצאה.'),
         about=('איך מודלי ההימורים עובדים',
                'איך האתר עובד: יחסי Winner, מחירי פולימרקט, התאמת משחקים, חמשת המודלים ואיך הימורים מדומים '
                'נרשמים ומוכרעים.')),
@@ -90,7 +90,7 @@ HEBREW = re.compile('[֐-׿]')
 OUTCOMES = {'Home Win': 0, 'Draw': 1, 'Away Win': 2}
 
 TEXT = {
-    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', news='News catcher', title='Paper trading on Polymarket',
+    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', news='Insider follower', title='Paper trading on Polymarket',
                subtitle="Every 3 hours each model scores the open Winner games that are also on Polymarket. When a "
                         "model's probability beats the Polymarket price (taker fee included) by 3%, the outcome is "
                         "bought for 1 unit. Simulation only — no real money.",
@@ -103,7 +103,7 @@ TEXT = {
                clv_help="Closing-line value: the Polymarket price at kickoff vs what the bet cost. Above 0 over many "
                         "bets means the bets beat the market — it shows long before profit does.",
                win_rate='Win rate', avg_odds='Avg odds', table='Table'),
-    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', news='תופס חדשות', title='מסחר מדומה בפולימרקט',
+    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', news='עוקב מקורבים', title='מסחר מדומה בפולימרקט',
                subtitle='כל 3 שעות כל מודל מעריך את משחקי Winner הפתוחים שקיימים גם בפולימרקט. כשההסתברות של המודל '
                         'עולה על מחיר פולימרקט (כולל עמלה) ב-3%, התוצאה "נקנית" ביחידה אחת. סימולציה בלבד — ללא כסף אמיתי.',
                compare='השוואת מודלים', model='מודל', bets='הימורים', settled='הוכרעו', won='זכו', pnl='רווח/הפסד',
@@ -119,20 +119,17 @@ TEXT = {
 
 @app.before_request
 def one_url_per_page():
-    """Each page has exactly one address per language: '/x' (English) and '/x?lang=he' (Hebrew). Variants that only
-    repeat the default (?lang=en, ?lang=hebrew, empty filters) are redirected permanently, so search engines stop
-    finding duplicates ("Alternate page with proper canonical tag" in Search Console)."""
+    """Each page has exactly one address. The site is English only (Hebrew was removed on 2026-12-07): any lang=
+    parameter (old Hebrew links included) and empty filters are redirected permanently to the plain address, so search
+    engines see no duplicates ("Alternate page with proper canonical tag" in Search Console)."""
     args = request.args.to_dict()
-    clean = {k: v for k, v in args.items() if v not in ('', None)}
-    lang = clean.pop('lang', None)
-    if lang in ('he', 'hebrew'):
-        clean['lang'] = 'he'
+    clean = {k: v for k, v in args.items() if v not in ('', None) and k != 'lang'}
     if clean != args:
         return redirect(request.path + (f"?{urlencode(clean)}" if clean else ''), code=301)
 
 
 def _lang():
-    return 'he' if request.args.get('lang') in ('he', 'hebrew') else 'en'
+    return 'en'                          # English only since 2026-12-07 (the Hebrew texts are kept but unused)
 
 
 def _name(hebrew, english, lang, names):
@@ -412,50 +409,61 @@ def sweep():
 
 @app.route('/news')
 def news():
-    """news_v1: buys an outcome right after its price jumps on heavy buying before kickoff (Lambda news_catch, 5 min)."""
+    """The News catcher was replaced by the Insider follower on 2026-12-06."""
+    return redirect(url_for('insider', **({'lang': 'he'} if _lang() == 'he' else {})), code=301)
+
+
+@app.route('/insider')
+def insider():
+    """insider_v1: copies watched wallets' pre-kickoff 'nobody wins' bets (Lambda insider_follow, every 2 minutes)."""
     cache = get_cache()
     if not cache.ready:
         return _loading()
     lang = _lang()
-    data = cache.get('news', {}) or {}
+    he = lang == 'he'
+    data = cache.get('insider', {}) or {}
     st = data.get('status') or {}
+
+    def bet_name(question, outcome):
+        q = question or ''
+        if 'end in a draw' in q:
+            return ('תיקו' if he else 'Draw') if outcome == 'Yes' else ('לא תיקו' if he else 'Not a draw')
+        team = q.replace('Will ', '').split(' win on ')[0]
+        return (f"{team} לא מנצחת" if he else f"{team} doesn't win") if outcome == 'No' else (f"{team} מנצחת" if he else f"{team} wins")
+
+    def teams(title):
+        return tuple(title.split(' vs. ', 1)) if title and ' vs. ' in title else (title or '', '')
+
     rows = []
     for p in data.get('positions', []):
-        home, away = _teams(p.get('poly_title'), p.get('home_team'), p.get('away_team'), lang)
-        try:
-            kick = datetime.strptime(p.get('match_time') or '', '%Y-%m-%d %H:%M')
-        except ValueError:
-            kick = _local(p.get('kick_ts'))
-        rows.append(dict(id=p['doc_id'], kickoff=kick, home=home, away=away, status=p.get('status'),
-                         token=_token_name(p.get('outcome'), 1, home, away, lang), draw=p.get('outcome') == 1,
-                         bought=_local(p.get('signal_ts')), ts=p.get('signal_ts') or 0, mins=p.get('mins_to_kick'),
-                         before=p.get('price_before'), now=p.get('price_now'), buy_usd=p.get('buy_usd'),
-                         sell_usd=p.get('sell_usd'),
-                         entry=p.get('entry'), shares=p.get('shares') or 0.0, stake=p.get('stake') or 0.0,
+        home, away = teams(p.get('title'))
+        rows.append(dict(id=p['doc_id'], home=home, away=away, kickoff=_local(p.get('kick_ts')), status=p.get('status'),
+                         token=bet_name(p.get('question'), p.get('outcome')), wallet=p.get('wallet') or '',
+                         their_usd=p.get('their_usd'), their_px=p.get('their_px'), their_at=_local(p.get('their_first_ts')),
+                         bought=_local(p.get('signal_ts')), ts=p.get('signal_ts') or 0, delay=p.get('delay_min'),
+                         mins=p.get('mins_to_kick'), entry=p.get('entry'), shares=p.get('shares') or 0.0, stake=p.get('stake') or 0.0,
                          won=p.get('won'), pnl=p.get('pnl'), ret=(100 * p['ret']) if p.get('ret') is not None else None,
                          url=f"https://polymarket.com/event/{p['poly_slug']}" if p.get('poly_slug') else None))
     rows.sort(key=lambda r: -r['ts'])
     closed = sorted((r for r in rows if r['status'] == 'closed'), key=lambda r: r['ts'])
-    run = 0.0
-    points = []
+    run, points = 0.0, []
     for r in closed:
         run += r['pnl'] or 0.0
         if r['bought']:
             points.append(dict(x=r['bought'].strftime('%Y-%m-%dT%H:%M'), y=round(run, 2)))
     staked = sum(r['stake'] for r in closed)
     stats = dict(bets=len(rows), closed=len(closed), open=len(rows) - len(closed), pnl=run, staked=staked,
-                 ret=100 * run / staked if staked else None, won=sum(1 for r in closed if (r['won'] or 0) >= 0.5),
-                 draws=sum(1 for r in rows if r['draw']))
-    watch = []
-    for w in st.get('top') or []:
-        home, away = _teams(w.get('title'), w.get('home'), w.get('away'), lang)
-        watch.append(dict(kickoff=_local(w.get('kick_ts')), home=home, away=away, mins=w.get('mins'),
-                          token=_token_name(w.get('o'), 1, home, away, lang), p0=w.get('p0'), p=w.get('p'),
-                          move=w.get('move'), buy_usd=w.get('buy_usd'), sell_usd=w.get('sell_usd')))
+                 ret=100 * run / staked if staked else None, won=sum(1 for r in closed if (r['won'] or 0) >= 0.5))
+    feed = []
+    for f in st.get('feed') or []:
+        home, away = teams(f.get('title'))
+        feed.append(dict(home=home, away=away, token=bet_name(f.get('question'), f.get('outcome')), wallet=f.get('wallet') or '',
+                         usd=f.get('usd'), px=f.get('avg_px'), at=_local(f.get('first_ts')), kickoff=_local(f.get('kick_ts')),
+                         skipped=f.get('skipped')))
     last_run = st.get('last_run')
     last_run = _local(datetime.fromisoformat(last_run).timestamp()) if last_run else None
-    return render_template('news.html', t=TEXT[lang], lang=lang, rows=rows, stats=stats, status=st, rule=st.get('rule') or {},
-                           watch=watch, points=points, last_run=last_run, page='news')
+    return render_template('insider.html', t=TEXT[lang], lang=lang, rows=rows, stats=stats, status=st, rule=st.get('rule') or {},
+                           watch=st.get('watchlist') or [], feed=feed, points=points, last_run=last_run, page='insider')
 
 
 @app.route('/about')
@@ -478,12 +486,12 @@ def cache_status():
 
 @app.route('/sitemap.xml')
 def sitemap():
-    """Every public page in English and Hebrew (hreflang pairs), including a page per open game."""
+    """Every public page, including a page per open game (English only)."""
     cache = get_cache()
     if not cache.ready:
         return Response('loading', 503, {'Retry-After': '30'})
     now = datetime.now(ISRAEL_TZ).strftime('%Y-%m-%d')
-    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'news', 'about')]
+    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'insider', 'about')]
     for p in cache.get('all_predictions', []):
         if p.get('id'):
             ts = p.get('prediction_timestamp')
@@ -491,12 +499,7 @@ def sitemap():
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for path, mod, freq in pages:
-        en, he = SITE_URL + path, SITE_URL + path + '?lang=he'
-        alts = (f'<xhtml:link rel="alternate" hreflang="en" href="{en}"/>'
-                f'<xhtml:link rel="alternate" hreflang="he" href="{he}"/>'
-                f'<xhtml:link rel="alternate" hreflang="x-default" href="{en}"/>')
-        for loc in (en, he):
-            out.append(f'<url><loc>{loc}</loc><lastmod>{mod}</lastmod><changefreq>{freq}</changefreq>{alts}</url>')
+        out.append(f'<url><loc>{SITE_URL + path}</loc><lastmod>{mod}</lastmod><changefreq>{freq}</changefreq></url>')
     out.append('</urlset>')
     return Response('\n'.join(out), mimetype='application/xml')
 
@@ -533,9 +536,7 @@ def helpers():
     def seo_links():
         """Canonical and language URLs of this page: only the path and the language count (filters, sorting and
         paging are views of the same page)."""
-        en = SITE_URL + request.path
-        he = en + '?lang=he'
-        return dict(canonical=he if request.args.get('lang') in ('he', 'hebrew') else en, en=en, he=he)
+        return dict(canonical=SITE_URL + request.path)
     hl = 'he' if _lang() == 'he' else None      # link parameter: English pages carry no lang= at all
     return dict(url=url, hl=hl, year=datetime.now().year, SEO=SEO, SITE_URL=SITE_URL, seo_links=seo_links)
 

@@ -32,11 +32,11 @@ class DataStore:
         self._last_attempt = datetime.now()
         try:
             from db import (fetch_pick_docs, get_all_predictions_from_firestore, get_profitable_games_from_firestore,
-                            get_news, get_slack_picks_from_firestore, get_sweep, get_team_names)
+                            get_insider, get_slack_picks_from_firestore, get_sweep, get_team_names)
             with ThreadPoolExecutor(len(PICK_COLLECTIONS) + 4) as ex:     # the reads are independent: run them together
                 picks = {c: ex.submit(fetch_pick_docs, c, self._raw.get(c)) for c in PICK_COLLECTIONS}
                 predictions, names = ex.submit(get_all_predictions_from_firestore), ex.submit(get_team_names)
-                sweep, news = ex.submit(get_sweep), ex.submit(get_news)
+                sweep, news = ex.submit(get_sweep), ex.submit(get_insider)
                 raw = {c: f.result() for c, f in picks.items()}
                 predictions, names = predictions.result(), names.result()
                 try:                    # the sweep tab is separate: its failure must not block the rest of the site
@@ -47,8 +47,8 @@ class DataStore:
                 try:
                     news = news.result()
                 except Exception:
-                    logger.exception("news read failed")
-                    news = self._data.get("news", dict(positions=[], status={}))
+                    logger.exception("insider read failed")
+                    news = self._data.get("insider", dict(positions=[], status={}))
             self._data = {
                 "profitable_games": get_profitable_games_from_firestore(raw["profitable_predictions"].values()),
                 "all_predictions": predictions,
@@ -57,7 +57,7 @@ class DataStore:
                 "paper_bets": get_slack_picks_from_firestore(raw["paper_bets"].values()),
                 "team_names": names,
                 "sweep": sweep,
-                "news": news,
+                "insider": news,
                 "refreshed_at": datetime.now(),
             }
             self._raw = raw

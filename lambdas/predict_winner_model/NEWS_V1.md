@@ -1,4 +1,4 @@
-# News catcher (news_v2_draw; paper trading)
+# News catcher (news_v2_draw) — RETIRED 2026-12-06, replaced by the Insider follower (INSIDER_V1.md); Lambda news_catch deleted
 
 **What it does (since 2026-12-06, model `news_v2_draw`):** the owner's rule. Heavy buying of the **draw** shortly before kickoff is taken as a sign of inside information, so the bot buys the draw too and holds it to the result. Paper only; no orders are sent.
 

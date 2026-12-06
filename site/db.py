@@ -241,6 +241,17 @@ def get_sweep():
     return dict(positions=positions, status=status)
 
 
+def get_insider():
+    """insider_v1 (2-minute Lambda insider_follow): every paper copy (one per market) and the last run's status."""
+    positions = []
+    for d in db_firestore.collection("insider_positions").stream():
+        p = d.to_dict()
+        p["doc_id"] = d.id
+        positions.append(p)
+    status = db_firestore.collection("meta").document("insider_status").get().to_dict() or {}
+    return dict(positions=positions, status=status)
+
+
 def get_news():
     """news_v1 (5-minute Lambda news_catch): every paper position (one per signal; a few a month) and the last run's status."""
     positions = []

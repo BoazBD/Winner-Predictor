@@ -1,6 +1,14 @@
 <!doctype html>
-<html lang="{{ 'he' if lang == 'he' else 'en' }}" dir="{{ 'rtl' if lang == 'he' else 'ltr' }}">
+<html lang="en" dir="ltr">
 <head>
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-879V414DP9"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-879V414DP9');
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% set links = seo_links() %}
@@ -8,23 +16,19 @@
   <meta name="description" content="{% block description %}{{ SEO[lang].dashboard[1] }}{% endblock %}">
   {% block robots %}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">{% endblock %}
   <link rel="canonical" href="{{ links.canonical }}">
-  <link rel="alternate" hreflang="en" href="{{ links.en }}">
-  <link rel="alternate" hreflang="he" href="{{ links.he }}">
-  <link rel="alternate" hreflang="x-default" href="{{ links.en }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="AI Sport Better">
   <meta property="og:title" content="{{ self.title() }}">
   <meta property="og:description" content="{{ self.description() }}">
   <meta property="og:url" content="{{ links.canonical }}">
   <meta property="og:image" content="{{ SITE_URL }}{{ url_for('static', filename='images/logo-hero.png') }}">
-  <meta property="og:locale" content="{{ 'he_IL' if lang == 'he' else 'en_US' }}">
-  <meta property="og:locale:alternate" content="{{ 'en_US' if lang == 'he' else 'he_IL' }}">
+  <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="{{ self.title() }}">
   <meta name="twitter:description" content="{{ self.description() }}">
   <meta name="twitter:image" content="{{ SITE_URL }}{{ url_for('static', filename='images/logo-hero.png') }}">
   <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@graph': [
-    {'@type': 'WebSite', 'name': 'AI Sport Better', 'url': SITE_URL + '/', 'inLanguage': ['en', 'he'],
+    {'@type': 'WebSite', 'name': 'AI Sport Better', 'url': SITE_URL + '/', 'inLanguage': 'en',
      'description': SEO.en.dashboard[1]},
     {'@type': 'Organization', 'name': 'AI Sport Better', 'url': SITE_URL + '/',
      'logo': SITE_URL + url_for('static', filename='images/logo.png'),
@@ -45,12 +49,10 @@
       <a href="{{ url_for('dashboard', lang=hl) }}" class="{{ 'on' if page == 'dashboard' }}">{{ t.dashboard }}</a>
       <a href="{{ url_for('games', lang=hl) }}" class="{{ 'on' if page == 'games' }}">{{ t.games }}</a>
       <a href="{{ url_for('sweep', lang=hl) }}" class="{{ 'on' if page == 'sweep' }}">{{ t.sweep }}</a>
-      <a href="{{ url_for('news', lang=hl) }}" class="{{ 'on' if page == 'news' }}">{{ t.news }}</a>
+      <a href="{{ url_for('insider', lang=hl) }}" class="{{ 'on' if page == 'insider' }}">{{ t.news }}</a>
       <a href="{{ url_for('about', lang=hl) }}" class="{{ 'on' if page == 'about' }}">{{ t.about }}</a>
     </nav>
     <div class="tools">
-      {% if lang == 'he' %}<a class="btn" href="{{ url(lang=None) }}" lang="en">English</a>
-      {% else %}<a class="btn" href="{{ url(lang='he') }}" lang="he">עברית</a>{% endif %}
       <button class="btn" id="theme" type="button" aria-label="Toggle dark mode">◐</button>
     </div>
   </div>

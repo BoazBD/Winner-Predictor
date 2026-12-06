@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ SEO[lang].insider[0] }}{% endblock %}
+{% block description %}{{ SEO[lang].insider[1] }}{% endblock %}
+
+{% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
+{% macro cents(x) %}{% if x is none %}–{% else %}{{ ((x * 100) | round(1)) | string | replace('.0', '') }}¢{% endif %}{% endmacro %}
+{% macro money(x) %}{% if x is none %}–{% else %}{{ '+' if x > 0 else ('−' if x < 0 else '') }}${{ (x | abs) | num(2) }}{% endif %}{% endmacro %}
+{% macro usd(x) %}${{ '{:,.0f}'.format(x or 0) }}{% endmacro %}
+{% macro wallet(w) %}<a href="https://polymarket.com/profile/{{ w }}" target="_blank" rel="noopener">{{ w[:6] }}…{{ w[-4:] }} ↗</a>{% endmacro %}
+
+{% block content %}
+{% set he = lang == 'he' %}
+<div class="intro">
+  <div>
+    <h1>{{ t.news }}</h1>
+    <p>{% if he %}כשמשחק כדורגל מבוטל או נדחה, בפולימרקט הוא נחשב תיקו. יש ארנקים שמהמרים על "אף אחד לא מנצח" (תיקו, או נגד קבוצה)
+      דקות עד שעות לפני שהביטול מתפרסם, וצודקים הרבה יותר מהמקרה. הבוט בודק כל 2 דקות את העסקאות שלהם ומעתיק את ההימורים
+      הגדולים שלהם לפני שהמחיר מגיב. סימולציה בלבד, ללא כסף אמיתי.
+      {% else %}When a soccer game is cancelled or postponed, Polymarket counts it as a draw. Some wallets bet "nobody wins"
+      (the draw, or against a team) minutes to hours before the cancellation is public, and are right far more often than
+      chance. Every 2 minutes the bot reads their trades and copies their big bets before the price reacts. Simulation only,
+      no real money.{% endif %}</p>
+  </div>
+  <span class="muted small">{% if last_run %}{{ 'ריצה אחרונה' if he else 'Last run' }} {{ last_run | when }}{% endif %}</span>
+</div>
+
+<p class="note">{% if he %}במחקר: העתקת ההימורים של $200+ של הארנק המרכזי, 5 דקות באיחור, זכתה ב-11 מתוך 13 משחקים (בערך +130% לדולר). זה ארנק אחד וחודש אחד של נתונים, אז זה ניסוי.
+  {% else %}Research: copying the main wallet's $200+ bets 5 minutes late won 11 of 13 games (about +130% per $). That is one
+  wallet and about a month of data, so this is an experiment.{% endif %}</p>
+
+<div class="kpis sw-kpis">
+  <div class="kpi lead"><div class="k">{{ 'רווח' if he else 'Profit' }}</div><div class="v {{ sign(stats.pnl) }}">{{ money(stats.pnl) }}</div><div class="s">{{ stats.closed }} {{ 'הוכרעו' if he else 'settled' }}</div></div>
+  <div class="kpi"><div class="k">{{ 'תשואה' if he else 'Return' }}</div><div class="v {{ sign(stats.ret) }}">{{ stats.ret | pct(0) }}</div><div class="s">{{ 'על' if he else 'on' }} ${{ stats.staked | num(0) }}</div></div>
+  <div class="kpi"><div class="k">{{ 'העתקות' if he else 'Copies' }}</div><div class="v">{{ stats.bets }}</div><div class="s">{{ stats.won }} {{ 'זכו' if he else 'won' }} · {{ stats.open }} {{ 'פתוחות' if he else 'open' }}</div></div>
+  <div class="kpi"><div class="k">{{ 'ארנקים במעקב' if he else 'Wallets watched' }}</div><div class="v">{{ watch | length }}</div><div class="s">{{ 'כל 2 דקות' if he else 'every 2 minutes' }}</div></div>
+</div>
+
+<section class="card">
+  <h2>{{ 'ההעתקות שלנו' if he else 'Our copies' }}</h2>
+  {% if rows %}
+  <div class="table-wrap sw-wrap"><table class="trades">
+    <thead><tr>
+      <th>{{ 'מתי קנינו' if he else 'When we bought' }}</th>
+      <th>{{ 'משחק' if he else 'Game' }}</th>
+      <th>{{ 'מה קנינו' if he else 'What we bought' }}</th>
+      <th class="n">{{ 'ההימור של הארנק' if he else "The wallet's bet" }}</th>
+      <th class="n">{{ 'מחיר קנייה' if he else 'Bought at' }}</th>
+      <th class="n">{{ 'תוצאה' if he else 'Result' }}</th>
+      <th class="n">{{ 'רווח' if he else 'Profit' }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-l="{{ 'מתי קנינו' if he else 'When we bought' }}">
+          <span class="big">{{ r.bought | when('%H:%M') }}</span>
+          <span class="sub">{{ r.bought | when('%a %d %b') }}{% if r.mins %} · {{ r.mins | round | int }} {{ 'דק׳ לפני המשחק' if he else 'min before kickoff' }}{% endif %}</span>
+        </td>
+        <td class="game" data-l="{{ 'משחק' if he else 'Game' }}">
+          <span class="big">{{ r.home }}{% if r.away %} – {{ r.away }}{% endif %}</span>
+          <span class="sub">{{ 'פתיחה' if he else 'Kickoff' }} {{ r.kickoff | when('%a %d %b, %H:%M') }}{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}</span>
+        </td>
+        <td data-l="{{ 'מה קנינו' if he else 'What we bought' }}">
+          <span class="chip">{{ r.token }}</span>
+          <span class="sub">{{ r.shares | num(0) }} {{ 'מניות' if he else 'shares' }} · ${{ r.stake | num(0) }}</span>
+        </td>
+        <td class="n" data-l="{{ 'ההימור של הארנק' if he else "The wallet's bet" }}">
+          <span class="big">{{ usd(r.their_usd) }} {{ 'ב-' if he else 'at' }} {{ cents(r.their_px) }}</span>
+          <span class="sub">{{ wallet(r.wallet) }}{% if r.delay is not none %} · {{ 'העתקנו אחרי' if he else 'copied after' }} {{ r.delay | round(1) }} {{ 'דק׳' if he else 'min' }}{% endif %}</span>
+        </td>
+        <td class="n" data-l="{{ 'מחיר קנייה' if he else 'Bought at' }}">
+          <span class="big">{{ cents(r.entry) }}</span>
+          <span class="sub">{{ 'משלם $1 אם צודק' if he else 'pays $1 if right' }}</span>
+        </td>
+        <td class="n" data-l="{{ 'תוצאה' if he else 'Result' }}">
+          {% if r.status == 'closed' %}
+            {% if (r.won or 0) >= 0.99 %}<span class="badge b-won">{{ 'צדק' if he else 'Right' }}</span>
+            {% elif (r.won or 0) <= 0.01 %}<span class="badge b-lost">{{ 'טעה' if he else 'Wrong' }}</span>
+            {% else %}<span class="badge b-void">{{ 'שולם' if he else 'Paid' }} {{ cents(r.won) }}</span>{% endif %}
+          {% else %}<span class="badge b-wait">{{ 'מחכה לתוצאה' if he else 'Waiting for result' }}</span>{% endif %}
+        </td>
+        <td class="n" data-l="{{ 'רווח' if he else 'Profit' }}">
+          {% if r.pnl is not none %}<span class="big {{ sign(r.pnl) }}">{{ money(r.pnl) }}</span><span class="sub {{ sign(r.ret) }}">{{ r.ret | pct(0) }}</span>
+          {% else %}<span class="muted">–</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="small muted sw-foot">{% if he %}השעות לפי שעון ישראל. כל העתקה היא $100 ומוחזקת עד התוצאה. משחק שמבוטל נחשב תיקו.
+    {% else %}Times are Israel time. Every copy is $100 and is held to the result. A cancelled game counts as a draw.{% endif %}</p>
+  {% else %}
+  <p class="empty">{{ 'עוד אין העתקות. במחקר היו בערך 10–12 בחודש.' if he else 'No copies yet. The research found about 10–12 a month.' }}</p>
+  {% endif %}
+</section>
+
+{% if points %}
+<section class="card">
+  <h2>{{ 'רווח מצטבר ($)' if he else 'Profit over time ($)' }}</h2>
+  <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="Cumulative profit in dollars; the copies table has the same figures"></canvas></div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{{ 'הארנקים שאנחנו עוקבים אחריהם' if he else 'Wallets we follow' }}</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ 'ארנק' if he else 'Wallet' }}</th><th>{{ 'למה' if he else 'Why' }}</th></tr></thead>
+    <tbody>{% for w in watch %}<tr><td class="t">{{ wallet(w.wallet) }}</td><td class="small">{{ w.note }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <details class="more">
+    <summary>{{ 'ההימורים האחרונים שלהם ("אף אחד לא מנצח")' if he else 'Their latest "nobody wins" bets' }} ({{ feed | length }})</summary>
+    {% if feed %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ 'מתי' if he else 'When' }}</th><th>{{ 'משחק' if he else 'Game' }}</th><th>{{ 'הימור' if he else 'Bet' }}</th><th class="n">$</th><th class="n">{{ 'מחיר' if he else 'Price' }}</th><th>{{ 'ארנק' if he else 'Wallet' }}</th><th></th></tr></thead>
+      <tbody>{% for f in feed %}<tr><td class="t">{{ f.at | when }}</td><td class="match">{{ f.home }}{% if f.away %} – {{ f.away }}{% endif %}<span class="muted">{{ 'פתיחה' if he else 'kickoff' }} {{ f.kickoff | when }}</span></td>
+        <td>{{ f.token }}</td><td class="n">{{ usd(f.usd) }}</td><td class="n">{{ cents(f.px) }}</td><td class="t">{{ wallet(f.wallet) }}</td>
+        <td class="small muted">{{ f.skipped or '' }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small muted">{{ 'הבוט מעתיק כשארנק הימר $200 ומעלה על אותו שוק תוך 30 דקות, לפני המשחק, והמחיר עד 90¢.' if he else 'The bot copies when a wallet bet $200 or more on the same market within 30 minutes, before kickoff, and the price is at most 90¢.' }}</p>
+    {% else %}<p class="empty">{{ 'אין הימורים כאלה ביומיים האחרונים.' if he else 'No such bets in the last 2 days.' }}</p>{% endif %}
+  </details>
+  <details class="more">
+    <summary>{{ 'איך זה עובד' if he else 'How it works' }}</summary>
+    <ul class="small">
+      <li><b>Every 2 minutes</b> the bot reads the newest Polymarket trades of the wallets above.</li>
+      <li><b>Qualifying bet:</b> a wallet BUYS "nobody wins" in a soccer result market before kickoff — the draw's "Yes", or a
+        team's "No" ("X doesn't win") — for at least ${{ (rule.min_usd or 200) | num(0) }} within {{ rule.window_min or 30 }} minutes.
+        These bets pay if the game is drawn or cancelled.</li>
+      <li><b>Copy:</b> ${{ (rule.stake or 100) | num(0) }} at the live order book's asking prices (taker fee included), if kickoff is
+        at least 2 minutes away and the share costs at most {{ ((rule.max_price or 0.9) * 100) | round | int }}¢. One copy per market.</li>
+      <li><b>Hold</b> to the result; Polymarket's resolution decides (a cancelled game resolves as a draw).</li>
+      <li><b>Why these wallets:</b> found from the Ballymena–Larne game (1 Dec): they bet the draw up to 40 minutes before the
+        cancellation was priced in. The main one won 48 of 59 pre-kickoff "nobody wins" bets since May 2026, many of them
+        postponed games in small leagues. Copying its $200+ bets 5 minutes late won 11 of 13 (≈ +130% per $).</li>
+      <li><b>Risks:</b> one wallet, about a month of strong data; it can stop or change; small games have only a few hundred
+        dollars of cheap draw on offer, and others may copy it too.</li>
+    </ul>
+  </details>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if points %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script>
+(() => {
+  const el = document.getElementById('pnl');
+  if (!window.Chart || !el) return;
+  let points = {{ points | tojson }};
+  points = [{ x: points[0].x, y: 0 }, ...points];
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let chart;
+  const draw = () => {
+    if (chart) chart.destroy();
+    const grid = css('--grid'), muted = css('--muted');
+    chart = new Chart(el, {
+      type: 'line',
+      data: { datasets: [{ label: 'Profit', data: points, borderColor: css('--series-1'), backgroundColor: css('--series-1'),
+        borderWidth: 2, pointRadius: 3, pointHoverRadius: 6, pointHitRadius: 12, tension: 0, stepped: 'after' }] },
+      options: {
+        maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
+        plugins: { legend: { display: false },
+          tooltip: { callbacks: { label: c => `${c.parsed.y >= 0 ? '+' : '−'}$${Math.abs(c.parsed.y).toFixed(2)}` } } },
+        scales: {
+          x: { type: 'time', time: { tooltipFormat: 'dd MMM HH:mm' }, grid: { display: false }, border: { color: grid },
+               ticks: { color: muted, maxRotation: 0 } },
+          y: { beginAtZero: true, grid: { color: ctx => ctx.tick.value === 0 ? muted : grid }, border: { display: false },
+               ticks: { color: muted, callback: v => (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v) } }
+        }
+      }
+    });
+  };
+  draw();
+  document.addEventListener('themechange', draw);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+})();
+</script>
+{% endif %}
+{% endblock %}

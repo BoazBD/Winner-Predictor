@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>News Catcher Report</title><style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d1d1b;--muted:#6b6a65;--line:#e6e3dc;--bad:#b3261e;--badbg:#fbeae8;--good:#1e6b3a;--goodbg:#e7f3eb;--info:#1f5fa8;--infobg:#e8f0fa}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#201f1d;--ink:#ecebe6;--muted:#a3a19a;--line:#34322e;--bad:#f2867d;--badbg:#3a1f1c;--good:#7fcf98;--goodbg:#1b3324;--info:#8ab8ee;--infobg:#1a2636}}
+:root[data-theme="dark"]{--bg:#171716;--card:#201f1d;--ink:#ecebe6;--muted:#a3a19a;--line:#34322e;--bad:#f2867d;--badbg:#3a1f1c;--good:#7fcf98;--goodbg:#1b3324;--info:#8ab8ee;--infobg:#1a2636}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0}
+main{max-width:900px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h2{font-size:21px;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+.sub{color:var(--muted);font-size:14px;margin-bottom:20px}
+.box{border-radius:8px;padding:14px 18px;margin:16px 0}.box p{margin:6px 0}
+.bad{background:var(--badbg);border-left:4px solid var(--bad)}.good{background:var(--goodbg);border-left:4px solid var(--good)}.info{background:var(--infobg);border-left:4px solid var(--info)}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+tr:last-child td{border-bottom:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--bad);font-weight:600}.pos{color:var(--good);font-weight:600}.hl td{background:var(--infobg)}
+.steps{counter-reset:s;list-style:none;padding:0}.steps li{counter-increment:s;position:relative;padding:10px 0 10px 44px;border-bottom:1px solid var(--line)}
+.steps li:before{content:counter(s);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;display:grid;place-items:center;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.kpi .v{font-size:24px;font-weight:700}
+.muted{color:var(--muted)}code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:4px}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:25px}}
+</style></head><body><main>
+<h1>News Catcher</h1>
+<div class="sub">Research on 15,333 Winner soccer games on Polymarket (Sep 2025 – Nov 18 2026) · paper trading live since 6 Dec 2026 · site tab <b>News catcher</b></div>
+
+<div class="box bad"><p><b>The rule you chose lost money on every past period.</b> When someone buys $5,000+ of the draw in 30 minutes before kickoff and we buy the draw too, the backtest gives about 25 bets a month at <b>−10% / −26% / −36%</b> per $ spent. It runs live as a paper experiment to test the "insider" idea on new games.</p></div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">Bets a month</div><div class="v">~25</div></div>
+  <div class="kpi"><div class="k">Stake each</div><div class="v">$100</div></div>
+  <div class="kpi"><div class="k">Backtest return</div><div class="v neg">−10% to −36%</div></div>
+  <div class="kpi"><div class="k">Real money</div><div class="v">None</div></div>
+</div>
+
+<h2>How it works</h2>
+<ol class="steps">
+  <li><b>Every 5 minutes</b> it checks the <b>draw</b> market of every Winner game on Polymarket kicking off in the next 3 hours (until 5 minutes before kickoff), using real Polymarket trades.</li>
+  <li><b>Signal:</b> at least <b>$5,000 of the draw bought in the last 30 minutes</b>, at least <b>twice</b> the draw selling, and the draw still costs <b>90¢ or less</b>.</li>
+  <li><b>Bet:</b> $100 of the draw at the live order book's asking prices, taker fee included. Once per game.</li>
+  <li><b>Hold to the final whistle.</b> A draw pays $1 a share; any other result pays nothing.</li>
+</ol>
+
+<h2>The backtest of your rule</h2>
+<p>Each column is a different way to bet after heavy draw buying, held to the result. The three numbers are older games (to Jun 2026) / Jul–Sep / Oct 1 – Nov 18.</p>
+<div class="wrap"><table>
+<tr><th>Draw bought in 30 min</th><th class="n">Signals</th><th class="n">Buy the draw</th><th class="n">"Not the favourite"</th><th class="n">"Not either team"</th></tr>
+<tr><td>≥ $2,000</td><td class="n">516 / 172 / 104</td><td class="n">−7% / 0% / −32%</td><td class="n">−1% / −7% / −17%</td><td class="n">−2% / −3% / −8%</td></tr>
+<tr class="hl"><td><b>≥ $5,000 (live rule)</b></td><td class="n"><b>260 / 68 / 45</b></td><td class="n neg">−10% / −26% / −36%</td><td class="n">+4% / −14% / −28%</td><td class="n">−1% / −9% / −14%</td></tr>
+<tr><td>≥ $10,000</td><td class="n">156 / 34 / 23</td><td class="n">−10% / −15% / +12%</td><td class="n">−2% / −13% / −13%</td><td class="n">−2% / −8% / −4%</td></tr>
+<tr><td>≥ $20,000</td><td class="n">90 / 21 / 9</td><td class="n">−7% / −27% / −37%</td><td class="n">−6% / −28% / −43%</td><td class="n">−3% / −13% / −20%</td></tr>
+<tr><td>≥ $50,000</td><td class="n">30 / 10 / 1</td><td class="n">−8% / −4% / −100%</td><td class="n">−22% / −10% / −100%</td><td class="n">−7% / −7% / −48%</td></tr>
+</table></div>
+<p><b>Why it loses:</b> big draw bettors before kickoff are usually wrong, or the price has already moved to reflect what they know. Of 15,000 games, only 13 had the draw jump 5¢+ before kickoff, and those lost too.</p>
+
+<h2>What else was tested</h2>
+<div class="wrap"><table>
+<tr><th>Rule (buy right after, hold to the result)</th><th class="n">Signals</th><th class="n">Return per $</th></tr>
+<tr><td>Follow any ordinary buying wave ($2k+ in 15 min)</td><td class="n">3,882 / 1,809 / 1,060</td><td class="n">−4% / −4% / −2%</td></tr>
+<tr><td><b>Any outcome jumps 10¢+ in 30 min on $1k+ of buying</b> (the first live rule, replaced)</td><td class="n">19 / 14 / 10</td><td class="n pos">+8% / +12% / +28%</td></tr>
+<tr><td>Same jump, team wins only</td><td class="n">19 / 14 / 9</td><td class="n pos">+8% / +12% / +43%</td></tr>
+<tr><td>Same jump, but sell at kickoff instead of holding</td><td class="n">19 / 14 / 9</td><td class="n neg">−11% / −7% / −2%</td></tr>
+<tr><td>Every decision point, no rule (the market's baseline)</td><td class="n">—</td><td class="n">−5% / −3% / −2%</td></tr>
+</table></div>
+<div class="box info"><p>The only positive rule was the <b>price-jump</b> rule, but it is small (about 3 signals a month) and not proven: its 90% range is about −9% to +42%. You chose the draw-only rule instead; the jump rule stays documented and can be switched back on.</p></div>
+
+<h2>The game that inspired it</h2>
+<p><b>NK Rudeš vs NK Istra, 5 Dec 2026, kickoff 16:00 Israel time.</b> Between 15:31 and 15:36 someone bought about 8,000 draw shares; at 15:36 they paid up to 75¢ and the draw jumped from 28¢ to 65¢, then 90¢ by 15:42. The game ended <b>0–0</b>. Cases like this exist, but across 15,000 games heavy draw buying was right less often than its price implied.</p>
+
+<h2>When to judge it</h2>
+<ul>
+  <li>With about 25 bets a month, look after <b>2 months (about 50 bets)</b>.</li>
+  <li>If live results are near the backtest (around −10% or worse), the insider idea is not working on Polymarket and the bot should be switched off or back to the jump rule.</li>
+  <li>Clean evaluation: only games after 18 Nov 2026 count; everything before was used in research.</li>
+</ul>
+
+<h2>Files</h2>
+<ul class="muted">
+  <li>Bot: <code>lambdas/predict_winner_model/news.py</code> (Lambda <code>news_catch</code>, every 5 min) · doc <code>NEWS_V1.md</code></li>
+  <li>Research: <code>research/ideas/news_catcher/</code> — <code>s01_signals.py</code>, <code>s02_eval.py</code> (jump rules), <code>s03_draw.py</code> (draw rule), <code>REPORT.md</code></li>
+  <li>Site: tab <code>/news</code>, data in Firestore <code>news_positions</code> and <code>meta/news_status</code></li>
+</ul>
+</main></body></html>
