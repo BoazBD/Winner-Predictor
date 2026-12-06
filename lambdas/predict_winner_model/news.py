@@ -1,20 +1,21 @@
 """news_v1 — "News catcher" (research/ideas/news_catcher). PAPER ONLY: no order is ever sent.
 
-Idea: when news hits shortly before kickoff (line-ups, injuries, a postponement), informed money buys one outcome hard
-and its price jumps. If the market under-reacts, buying right after the jump and holding to the result pays.
+Idea (the owner's, Dec 2026): heavy buying of the DRAW shortly before kickoff means someone knows something (an
+insider), so we buy the draw too and hold it to the result.
 
 Every 5 minutes (its own Lambda, same image as predict_winner_model, handler news.lambda_handler):
   1. For every Winner-matched game kicking off in 5 min – 3 h (meta/sweep_universe, written every 3 h by
      predict_winner_model), read the real Polymarket taker trades of the last 2 hours of each outcome's market.
-  2. Signal, per outcome ("X wins" or "Draw" — the Yes share), first time only:
-        price now (last trade, within 30 min)  −  price 30 minutes ago  >= 10c
-        and >= $1,000 of buying that pushed it up in the last 30 minutes
-        and price now <= 95c
-  3. Paper buy: $STAKE at the live order book's asks (VWAP; never below the last trade price), taker fee paid.
+  2. Signal, on the DRAW market only, first time per game:
+        >= $5,000 of taker buying of the draw in the last 30 minutes, at least twice the selling,
+        and the draw's price (last trade, within 30 min) <= 90c
+  3. Paper buy: $STAKE of the draw's Yes share at the live order book's asks (VWAP; never below the last trade price),
+     taker fee paid.
   4. Hold to the result; settled from Polymarket's resolution (outcomePrices).
-Backtest (Winner-matched games, real trades, Sep 2025 – Nov 2026): about 3 signals a month, +8% / +12% / +43% per $
-in train / validation / test, but the 90% range (−9% .. +42%) includes zero: an experiment, not a proven edge.
-Buying draws after a buying wave LOST in validation and test; draws are still tracked so the idea is measured live.
+Backtest (research/ideas/news_catcher/s03_draw.py, Winner-matched games, Sep 2025 – Nov 2026): about 25 signals a month
+and −10% / −26% / −36% per $ in train / validation / test (buying "not the favourite" or "not either team" instead
+also lost). The owner chose to track it live anyway (paper). The earlier jump rule (any outcome +10c in 30 min) is
+documented in NEWS_V1.md and the research report.
 
 Firestore: news_positions/{uid}_{o} (one per signal), meta/news_status (last run, biggest moves now, for the site).
 """
@@ -28,10 +29,11 @@ from sweep import _db, _get, fee, GAMMA_MARKETS, TRADES
 log = logging.getLogger("news"); log.setLevel(logging.INFO)
 logging.basicConfig(level=logging.INFO)
 
-MODEL = "news_v1"
+MODEL = "news_v2_draw"
 POS_COL = "news_positions"
 WINDOW_MIN, STOP_MIN = 180, 5          # decide from kick-3h until kick-5min
-JUMP, LOOKBACK_MIN, MIN_BUY_USD, MAX_PRICE = 0.10, 30, 1000.0, 0.95
+OUTCOME = 1                            # the draw
+LOOKBACK_MIN, MIN_BUY_USD, BUY_SELL_RATIO, MAX_PRICE = 30, 5000.0, 2.0, 0.90
 STAKE = float(os.environ.get("NEWS_STAKE", "100"))
 HISTORY_MIN = 120                      # trades read per run (the price 30 min ago needs some history before it)
 UNIVERSE_MAX_AGE_H = 6.5
@@ -74,11 +76,12 @@ def signal(m, now_ts):
     t0 = now_ts - LOOKBACK_MIN * 60
     now_w = m[(m.ts <= now_ts) & (m.ts > now_ts - 1800)]
     before = m[m.ts <= t0]
-    if now_w.empty or before.empty:
+    if now_w.empty:
         return None
-    p, p0 = float(now_w.ypx.iloc[-1]), float(before.ypx.iloc[-1])
+    p = float(now_w.ypx.iloc[-1])
+    p0 = float(before.ypx.iloc[-1]) if not before.empty else None      # only shown on the site; not part of the rule
     w = m[(m.ts > t0) & (m.ts <= now_ts)]
-    return dict(p=p, p0=p0, move=round(p - p0, 4), buy_usd=round(float(w.usd[w.up].sum()), 2),
+    return dict(p=p, p0=p0, move=round(p - p0, 4) if p0 is not None else None, buy_usd=round(float(w.usd[w.up].sum()), 2),
                 sell_usd=round(float(w.usd[~w.up].sum()), 2), n=int(len(w)))
 
 
@@ -135,7 +138,7 @@ def run(now=None, dry=False):
     if age_h > UNIVERSE_MAX_AGE_H:
         res["skipped"] = f"universe is {age_h:.1f} h old"
     res["games"] = len(todo)
-    conds = [(g["uid"], oc) for g in todo for oc in g["outcomes"]]
+    conds = [(g["uid"], oc) for g in todo for oc in g["outcomes"] if oc["o"] == OUTCOME]
     res["markets"] = len(conds)
     tape = {}
     groups = [[oc["cond"] for _, oc in conds[i:i + 9]] for i in range(0, len(conds), 9)]
@@ -165,7 +168,8 @@ def run(now=None, dry=False):
         watch.append(dict(uid=uid, o=oc["o"], title=g.get("poly_title"), home=g.get("home"), away=g.get("away"),
                           kick_ts=g["kick_ts"], mins=mins, **s))
         pid = f"{uid}_{oc['o']}"
-        if not (s["move"] >= JUMP - 1e-9 and s["buy_usd"] >= MIN_BUY_USD and s["p"] <= MAX_PRICE) or pid in have:
+        if not (s["buy_usd"] >= MIN_BUY_USD and s["buy_usd"] >= BUY_SELL_RATIO * s["sell_usd"] and s["p"] <= MAX_PRICE) \
+                or pid in have:
             continue
         try:
             fill = book_buy(oc["token"], STAKE, s["p"])
@@ -188,7 +192,7 @@ def run(now=None, dry=False):
                    signal_at=now.strftime("%Y-%m-%d %H:%M"), recorded_at=now.isoformat())
         new_pos.append((pid, doc)); have.add(pid); res["signals"] += 1
 
-    watch.sort(key=lambda w: -w["move"])
+    watch.sort(key=lambda w: -w["buy_usd"])
     if dry:
         res["new_positions"] = [d for _, d in new_pos]; res["top_moves"] = watch[:8]
         return res
@@ -198,8 +202,8 @@ def run(now=None, dry=False):
     batch.commit()
     meta.document("news_status").set(dict(
         last_run=now.isoformat(), universe_updated=uni.get("updated"), games_watched=len(todo), markets=len(conds),
-        rule=dict(jump=JUMP, lookback_min=LOOKBACK_MIN, min_buy_usd=MIN_BUY_USD, max_price=MAX_PRICE, stake=STAKE,
-                  window_min=WINDOW_MIN, stop_min=STOP_MIN),
+        rule=dict(outcome="draw", lookback_min=LOOKBACK_MIN, min_buy_usd=MIN_BUY_USD, buy_sell_ratio=BUY_SELL_RATIO,
+                  max_price=MAX_PRICE, stake=STAKE, window_min=WINDOW_MIN, stop_min=STOP_MIN),
         result=res, top=watch[:15]))
     return res
 

@@ -12,19 +12,18 @@
 <div class="intro">
   <div>
     <h1>{{ t.news }}</h1>
-    <p>{% if he %}כשמגיעות חדשות לפני משחק (הרכבים, פציעות, דחייה), כסף "יודע" קונה תוצאה אחת בכבדות והמחיר שלה קופץ. הבוט בודק
-      כל 5 דקות את משחקי Winner שמתחילים ב-3 השעות הקרובות, קונה את התוצאה מיד אחרי קפיצה כזו ומחזיק עד סוף המשחק.
-      סימולציה בלבד, ללא כסף אמיתי.
-      {% else %}When news breaks before a game (line-ups, injuries, a postponement), money that knows buys one outcome hard and
-      its price jumps. Every 5 minutes the bot checks Winner games kicking off in the next 3 hours, buys the outcome right
-      after such a jump, and holds it to the final whistle. Simulation only, no real money.{% endif %}</p>
+    <p>{% if he %}הרעיון: אם מישהו מהמר הרבה כסף על תיקו קצת לפני המשחק, אולי הוא יודע משהו. הבוט בודק כל 5 דקות את משחקי Winner
+      שמתחילים ב-3 השעות הקרובות. כשמישהו קונה תיקו בכבדות, הבוט קונה תיקו גם ומחזיק עד סוף המשחק. סימולציה בלבד, ללא כסף אמיתי.
+      {% else %}The idea: if someone bets a lot of money on a draw shortly before kickoff, they may know something. Every
+      5 minutes the bot checks Winner games kicking off in the next 3 hours. When someone buys the draw heavily, the bot
+      buys the draw too and holds it to the final whistle. Simulation only, no real money.{% endif %}</p>
   </div>
   <span class="muted small">{% if last_run %}{{ 'ריצה אחרונה' if he else 'Last run' }} {{ last_run | when }}{% endif %}</span>
 </div>
 
-<p class="note">{% if he %}ניסוי: בבקטסט (15 אלף משחקים) בערך 3 אותות בחודש ו-+8% עד +43% לדולר, אבל הטווח הסטטיסטי כולל אפס. קניית תיקו אחרי גל קניות הפסידה בבקטסט; עוקבים גם אחריה כדי לבדוק אותה בזמן אמת.
-  {% else %}Experiment: the backtest (15k games) found about 3 signals a month and +8% to +43% per $, but its statistical range
-  includes zero. Buying the draw after a buying wave lost in the backtest; draws are tracked too, to test the idea live.{% endif %}</p>
+<p class="note">{% if he %}ניסוי: בבקטסט על 15 אלף משחקים הכלל הזה הפסיד (בערך 25 אותות בחודש, −10% עד −36% לדולר). אנחנו עוקבים אחריו בזמן אמת כדי לבדוק את הרעיון.
+  {% else %}Experiment: on 15k past games this rule lost money (about 25 signals a month, −10% to −36% per $). It is tracked
+  live to test the idea.{% endif %}</p>
 
 <div class="kpis sw-kpis">
   <div class="kpi lead"><div class="k">{{ 'רווח' if he else 'Profit' }}</div><div class="v {{ sign(stats.pnl) }}">{{ money(stats.pnl) }}</div><div class="s">{{ stats.closed }} {{ 'הוכרעו' if he else 'settled' }}</div></div>
@@ -41,7 +40,7 @@
       <th>{{ 'מתי קנינו' if he else 'When we bought' }}</th>
       <th>{{ 'משחק' if he else 'Game' }}</th>
       <th>{{ 'מה קנינו' if he else 'What we bought' }}</th>
-      <th class="n">{{ 'הקפיצה (30 דק׳)' if he else 'The jump (30 min)' }}</th>
+      <th class="n">{{ 'קניות תיקו (30 דק׳)' if he else 'Draw buying (30 min)' }}</th>
       <th class="n">{{ 'מחיר קנייה' if he else 'Bought at' }}</th>
       <th class="n">{{ 'תוצאה' if he else 'Result' }}</th>
       <th class="n">{{ 'רווח' if he else 'Profit' }}</th>
@@ -61,9 +60,9 @@
           <span class="chip">{{ r.token }}</span>
           <span class="sub">{{ r.shares | num(0) }} {{ 'מניות' if he else 'shares' }} · ${{ r.stake | num(0) }}</span>
         </td>
-        <td class="n" data-l="{{ 'הקפיצה (30 דק׳)' if he else 'The jump (30 min)' }}">
-          <span class="big">{{ cents(r.before) }} → {{ cents(r.now) }}</span>
-          <span class="sub">{{ usd(r.buy_usd) }} {{ 'נקנו' if he else 'bought' }}</span>
+        <td class="n" data-l="{{ 'קניות תיקו (30 דק׳)' if he else 'Draw buying (30 min)' }}">
+          <span class="big">{{ usd(r.buy_usd) }}</span>
+          <span class="sub">{{ 'מכירות' if he else 'sold' }} {{ usd(r.sell_usd) }}{% if r.before is not none %} · {{ cents(r.before) }} → {{ cents(r.now) }}{% endif %}</span>
         </td>
         <td class="n" data-l="{{ 'מחיר קנייה' if he else 'Bought at' }}">
           <span class="big">{{ cents(r.entry) }}</span>
@@ -86,10 +85,10 @@
     {% endfor %}
     </tbody>
   </table></div>
-  <p class="small muted sw-foot">{% if he %}השעות לפי שעון ישראל. המחירים בסנטים למניה. כל קנייה היא $100 ומוחזקת עד התוצאה.
-    {% else %}Times are Israel time. Prices are cents per share. Every buy is $100 and is held to the result.{% endif %}</p>
+  <p class="small muted sw-foot">{% if he %}השעות לפי שעון ישראל. המחירים בסנטים למניה. כל קנייה היא $100 של תיקו ומוחזקת עד התוצאה.
+    {% else %}Times are Israel time. Prices are cents per share. Every buy is $100 of the draw and is held to the result.{% endif %}</p>
   {% else %}
-  <p class="empty">{{ 'עוד אין קניות. זה נורמלי: קפיצות כאלה נדירות (בערך 3 בחודש).' if he else 'No buys yet. That is normal: jumps like this are rare (about 3 a month).' }}</p>
+  <p class="empty">{{ 'עוד אין קניות. בבקטסט היו בערך 25 בחודש.' if he else 'No buys yet. The backtest had about 25 a month.' }}</p>
   {% endif %}
 </section>
 
@@ -102,38 +101,36 @@
 
 <section class="card">
   <details class="more">
-    <summary>{{ 'התנועות הגדולות עכשיו' if he else 'Biggest moves right now' }} ({{ watch | length }})</summary>
+    <summary>{{ 'קניות התיקו הגדולות עכשיו' if he else 'Biggest draw buying right now' }} ({{ watch | length }})</summary>
     {% if watch %}
     <div class="table-wrap"><table>
       <thead><tr><th>{{ t.kickoff }}</th><th>{{ 'משחק' if he else 'Game' }}</th><th>{{ 'תוצאה' if he else 'Outcome' }}</th>
-        <th class="n">{{ 'לפני 30 דק׳' if he else '30 min ago' }}</th><th class="n">{{ 'עכשיו' if he else 'Now' }}</th>
-        <th class="n">{{ 'שינוי' if he else 'Change' }}</th><th class="n">{{ 'נקנו' if he else 'Bought' }}</th></tr></thead>
+        <th class="n">{{ 'מחיר התיקו' if he else 'Draw price' }}</th><th class="n">{{ 'נקנו (30 דק׳)' if he else 'Bought (30 min)' }}</th>
+        <th class="n">{{ 'נמכרו (30 דק׳)' if he else 'Sold (30 min)' }}</th></tr></thead>
       <tbody>
       {% for w in watch %}
         <tr><td class="t">{{ w.kickoff | when }}</td><td class="match">{{ w.home }} – {{ w.away }}</td><td>{{ w.token }}</td>
-          <td class="n">{{ cents(w.p0) }}</td><td class="n">{{ cents(w.p) }}</td>
-          <td class="n {{ sign(w.move) }}">{{ '+' if w.move > 0 else '' }}{{ ((w.move or 0) * 100) | round(1) }}¢</td>
-          <td class="n">{{ usd(w.buy_usd) }}</td></tr>
+          <td class="n">{{ cents(w.p) }}</td><td class="n">{{ usd(w.buy_usd) }}</td><td class="n">{{ usd(w.sell_usd) }}</td></tr>
       {% endfor %}
       </tbody>
     </table></div>
-    <p class="small muted">{{ 'הבוט קונה כשהשינוי לפחות +10¢ ונקנו לפחות $1,000.' if he else 'The bot buys when the change is +10¢ or more and at least $1,000 was bought.' }}</p>
+    <p class="small muted">{{ 'הבוט קונה כשנקנו לפחות $5,000 של תיקו ב-30 דקות, לפחות פי 2 מהמכירות, והמחיר עד 90¢.' if he else 'The bot buys when at least $5,000 of draw was bought in 30 minutes, at least twice the selling, and the price is at most 90¢.' }}</p>
     {% else %}<p class="empty">{{ 'אין משחקים ב-3 השעות הקרובות.' if he else 'No games in the next 3 hours.' }}</p>{% endif %}
   </details>
   <details class="more">
     <summary>{{ 'איך זה עובד' if he else 'How it works' }}</summary>
     <ul class="small">
-      <li><b>Which games:</b> every Winner game matched to Polymarket, from 3 hours to 5 minutes before kickoff, all three
-        outcomes (home win, draw, away win). Checked every 5 minutes from real Polymarket trades.</li>
-      <li><b>Signal:</b> an outcome's price rose by <b>{{ ((rule.jump or 0.10) * 100) | round | int }}¢ or more in the last
-        {{ rule.lookback_min or 30 }} minutes</b>, with <b>at least ${{ '{:,.0f}'.format(rule.min_buy_usd or 1000) }}</b> of buying
-        behind it, and the price is still at most {{ ((rule.max_price or 0.95) * 100) | round | int }}¢. Once per outcome.</li>
-      <li><b>Buy:</b> ${{ (rule.stake or 100) | num(0) }} at the live order book's asking prices (never below the last trade),
-        taker fee paid.</li>
-      <li><b>Hold:</b> to the result. A right share pays $1; a wrong one pays nothing.</li>
-      <li><b>Backtest</b> (Winner games on Polymarket, Sep 2025 – Nov 2026): 42 signals (~3 a month); +8% per $ (to Jun 2026),
-        +12% (Jul–Sep), +43% (Oct–Nov). The 90% range is about −9% to +42%, so it is not proven. Selling before kickoff
-        instead of holding lost money. Buying draws after a buying wave lost money.</li>
+      <li><b>Which games:</b> every Winner game matched to Polymarket, from 3 hours to 5 minutes before kickoff. Only the
+        draw market is watched, every 5 minutes, from real Polymarket trades.</li>
+      <li><b>Signal:</b> <b>at least ${{ '{:,.0f}'.format(rule.min_buy_usd or 5000) }}</b> of draw bought in the last
+        {{ rule.lookback_min or 30 }} minutes, at least {{ (rule.buy_sell_ratio or 2) | int }}× the draw selling, and the draw
+        still costs at most {{ ((rule.max_price or 0.90) * 100) | round | int }}¢. Once per game.</li>
+      <li><b>Buy:</b> ${{ (rule.stake or 100) | num(0) }} of the draw at the live order book's asking prices (never below the
+        last trade), taker fee paid.</li>
+      <li><b>Hold:</b> to the result. If the game ends in a draw each share pays $1; otherwise nothing.</li>
+      <li><b>Backtest</b> (Winner games on Polymarket, Sep 2025 – Nov 2026): about 25 signals a month, −10% per $ (to Jun 2026),
+        −26% (Jul–Sep), −36% (Oct–Nov). Buying "not the favourite" or "not either team" instead also lost. The big draw
+        bettors were usually wrong, or the price already reflected what they knew.</li>
     </ul>
   </details>
 </section>

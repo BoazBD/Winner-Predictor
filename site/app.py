@@ -62,9 +62,9 @@ SEO = {
         sweep=('Panic catcher: buying panic sales on Polymarket soccer',
                'A live paper-trading bot that rests deep buy orders before kickoff and catches panic sales on '
                'Polymarket soccer markets: every fill, exit and P&L.'),
-        news=('News catcher: following sudden price jumps before kickoff on Polymarket',
-              'A live paper-trading bot that buys a soccer outcome right after its price jumps on heavy buying shortly '
-              'before kickoff, and holds it to the result: every signal, price and result.'),
+        news=('News catcher: following heavy draw bets before kickoff on Polymarket',
+              'A live paper-trading bot that buys the draw when someone bets heavily on it shortly before kickoff, '
+              'and holds it to the result: every signal, price and result.'),
         about=('How the AI betting models work',
                'How the site works: Winner odds, Polymarket prices, game matching, the five models and how paper '
                'bets are placed and settled.')),
@@ -78,9 +78,9 @@ SEO = {
         sweep=('תופס פאניקה: קנייה במכירות פאניקה בפולימרקט',
                'בוט מסחר מדומה שמציב פקודות קנייה עמוקות לפני המשחק ותופס מכירות פאניקה בשווקי הכדורגל של '
                'פולימרקט: כל מילוי, מכירה ורווח.'),
-        news=('תופס חדשות: עוקב אחרי קפיצות מחיר לפני המשחק בפולימרקט',
-              'בוט מסחר מדומה שקונה תוצאה במשחק כדורגל מיד אחרי שהמחיר שלה קופץ בקניות כבדות לפני שריקת הפתיחה, '
-              'ומחזיק עד התוצאה: כל אות, מחיר ותוצאה.'),
+        news=('תופס חדשות: עוקב אחרי הימורים כבדים על תיקו לפני המשחק בפולימרקט',
+              'בוט מסחר מדומה שקונה תיקו כשמישהו מהמר עליו בכבדות לפני שריקת הפתיחה, ומחזיק עד התוצאה: כל אות, '
+              'מחיר ותוצאה.'),
         about=('איך מודלי ההימורים עובדים',
                'איך האתר עובד: יחסי Winner, מחירי פולימרקט, התאמת משחקים, חמשת המודלים ואיך הימורים מדומים '
                'נרשמים ומוכרעים.')),
@@ -430,6 +430,7 @@ def news():
                          token=_token_name(p.get('outcome'), 1, home, away, lang), draw=p.get('outcome') == 1,
                          bought=_local(p.get('signal_ts')), ts=p.get('signal_ts') or 0, mins=p.get('mins_to_kick'),
                          before=p.get('price_before'), now=p.get('price_now'), buy_usd=p.get('buy_usd'),
+                         sell_usd=p.get('sell_usd'),
                          entry=p.get('entry'), shares=p.get('shares') or 0.0, stake=p.get('stake') or 0.0,
                          won=p.get('won'), pnl=p.get('pnl'), ret=(100 * p['ret']) if p.get('ret') is not None else None,
                          url=f"https://polymarket.com/event/{p['poly_slug']}" if p.get('poly_slug') else None))
@@ -450,7 +451,7 @@ def news():
         home, away = _teams(w.get('title'), w.get('home'), w.get('away'), lang)
         watch.append(dict(kickoff=_local(w.get('kick_ts')), home=home, away=away, mins=w.get('mins'),
                           token=_token_name(w.get('o'), 1, home, away, lang), p0=w.get('p0'), p=w.get('p'),
-                          move=w.get('move'), buy_usd=w.get('buy_usd')))
+                          move=w.get('move'), buy_usd=w.get('buy_usd'), sell_usd=w.get('sell_usd')))
     last_run = st.get('last_run')
     last_run = _local(datetime.fromisoformat(last_run).timestamp()) if last_run else None
     return render_template('news.html', t=TEXT[lang], lang=lang, rows=rows, stats=stats, status=st, rule=st.get('rule') or {},

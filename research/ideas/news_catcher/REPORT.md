@@ -43,3 +43,18 @@ held to the result. Periods: train = kickoffs before 1 Jul 2026, val = Jul–Sep
 - `s01_signals.py`: the decision points.
 - `s02_eval.py`: the rule grid.
 - The tables above come from `s02_eval.py` plus the follow-up checks written into this report.
+
+## The owner's draw-only rule (s03_draw.py), live since 2026-12-06 as `news_v2_draw`
+**Rule:** heavy taker buying of the draw (≥ $N in the last W minutes, ≥ 2× the selling, draw ≤ 90¢), 3 h to 5 min before kickoff. Buy $100 and hold to the result. Entry is the last price + 1¢.
+
+| Signal | n (train / val / test) | Buy the draw | Buy "No" on the favourite | $50 "No" on each team |
+|---|---|---|---|---|
+| ≥ $2k in 30 min | 516 / 172 / 104 | −7% / 0% / −32% | −1% / −7% / −17% | −2% / −3% / −8% |
+| **≥ $5k in 30 min (live rule)** | **260 / 68 / 45** | **−10% / −26% / −36%** | +4% / −14% / −28% | −1% / −9% / −14% |
+| ≥ $10k in 30 min | 156 / 34 / 23 | −10% / −15% / +12% | −2% / −13% / −13% | −2% / −8% / −4% |
+| ≥ $20k in 30 min | 90 / 21 / 9 | −7% / −27% / −37% | −6% / −28% / −43% | −3% / −13% / −20% |
+| ≥ $50k in 30 min | 30 / 10 / 1 | −8% / −4% / −100% | −22% / −10% / −100% | −7% / −7% / −48% |
+
+- No version is positive in all three periods.
+- Heavy draw buyers were usually wrong, or the price already reflected what they knew.
+- The owner chose to track it live anyway. The earlier jump rule (above) was replaced.
