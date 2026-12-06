@@ -160,10 +160,40 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
   .top .wrap { gap: 10px; }
   .brand span { display: none; }
   .nav { gap: 0; }
-  .nav a { padding: 6px 7px; font-size: .9rem; }
+  .nav { overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { padding: 6px 7px; font-size: .9rem; white-space: nowrap; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hide-sm { display: none; }
   h1 { font-size: 1.35rem; }
   .card { padding: 14px; }
   .table-wrap { margin: 0 -14px; padding: 0 14px; }
+}
+
+/* Panic catcher: trades table (two-line cells; cards on phones) */
+.sw-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+table.trades td { padding: 12px 10px; vertical-align: top; }
+table.trades .big { display: block; font-size: .98rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+table.trades .big.pos { color: var(--good); }
+table.trades .big.neg { color: var(--bad); }
+table.trades .sub { display: block; margin-top: 2px; font-size: .78rem; color: var(--muted); font-weight: 400; white-space: normal; }
+table.trades .sub.pos { color: var(--good); }
+table.trades .sub.neg { color: var(--bad); }
+table.trades td.game { min-width: 200px; }
+table.trades .badge { font-size: .78rem; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; font-size: .88rem; white-space: nowrap; }
+.sw-foot { margin: 12px 0 0; }
+@media (max-width: 1000px) { .sw-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .sw-wrap { margin: 0; padding: 0; overflow: visible; }
+  .sw-wrap > table.trades { min-width: 0; }
+  table.trades thead { display: none; }
+  table.trades, table.trades tbody, table.trades tr, table.trades td { display: block; width: 100%; }
+  table.trades tr { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; margin-bottom: 12px; background: var(--surface); }
+  table.trades td { border: 0; padding: 6px 0; text-align: start; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 8px; align-items: start; }
+  table.trades td::before { content: attr(data-l); color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; padding-top: 3px; }
+  table.trades td > * { grid-column: 2; justify-self: start; }
+  table.trades td::before { grid-row: 1 / span 2; }
+  table.trades td.game { min-width: 0; }
+  table.trades tbody tr:hover td { background: none; }
 }

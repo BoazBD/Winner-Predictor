@@ -3,146 +3,148 @@
 {% block description %}{{ SEO[lang].sweep[1] }}{% endblock %}
 
 {% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
-{% macro cents(x) %}{{ ((x * 100) | round(1)) if x is not none else '–' }}¢{% endmacro %}
+{% macro cents(x) %}{% if x is none %}–{% elif x < 0.01 %}{{ (x * 100) | round(1) }}¢{% else %}{{ ((x * 100) | round(1)) | string | replace('.0', '') }}¢{% endif %}{% endmacro %}
+{% macro money(x) %}{% if x is none %}–{% else %}{{ '+' if x > 0 else ('−' if x < 0 else '') }}${{ (x | abs) | num(2) }}{% endif %}{% endmacro %}
 
 {% block content %}
+{% set he = lang == 'he' %}
 <div class="intro">
   <div>
-    <h1>{{ t.sweep }}: catching panic sales</h1>
-    <p>A separate system from the models on the dashboard. In the last 3 hours before kickoff it keeps two cheap buy orders far
-      below the price of every outcome, on both "Yes" and "No". They fill only when someone dumps into an empty order book, and
-      the price usually bounces back within minutes. It then sells at the price from before the dump, or sells whatever is left
-      5 minutes before kickoff. Each order is 500 shares, and a fill counts only when a real Polymarket trade went below our
-      price. It runs every 5 minutes. Simulation only, with no real money.</p>
+    <h1>{{ t.sweep }}</h1>
+    <p>{% if he %}בוט שמציב פקודות קנייה זולות לפני המשחק. כשמישהו מוכר בבהלה והמחיר צונח לרגע, אנחנו קונים בזול, ומוכרים
+      דקות אחר כך כשהמחיר חוזר. סימולציה בלבד, ללא כסף אמיתי.
+      {% else %}A bot that keeps cheap buy orders waiting before kickoff. When someone sells in a panic and the price drops for
+      a moment, we buy cheap, then sell minutes later when the price comes back. Simulation only, no real money.{% endif %}</p>
   </div>
-  <span class="muted small">{% if last_run %}Last run {{ last_run | when }}{% endif %}</span>
+  <span class="muted small">{% if last_run %}{{ 'ריצה אחרונה' if he else 'Last run' }} {{ last_run | when }}{% endif %}</span>
 </div>
 
-<p class="note">The backtest on 16k games (real trades, Sep 2025 – Nov 2026) expects about 5–7 fills a month, about +70% per $ spent on fills
-  and about $150–220 a month at this size. Fills are rare and lumpy, so judge it over months, not days. This size needs
-  $60–90k free at the busiest moments, because Polymarket locks the full cost of every waiting order; the
-  "$1,000 version" below shows the same trades at a size a small account can afford.</p>
-
-<div class="kpis">
-  <div class="kpi lead"><div class="k">P&amp;L</div><div class="v {{ sign(stats.pnl) }}">{{ '+' if stats.pnl > 0 else ('−' if stats.pnl < 0 else '') }}${{ (stats.pnl | abs) | num(2) }}</div><div class="s">{{ stats.closed }} closed</div></div>
-  <div class="kpi"><div class="k">Return per $</div><div class="v {{ sign(stats.ret) }}">{{ stats.ret | pct }}</div><div class="s">${{ stats.staked | num(0) }} spent</div></div>
-  <div class="kpi"><div class="k">Fills</div><div class="v">{{ stats.fills }}</div><div class="s">{{ stats.target }} sold at target</div></div>
-  <div class="kpi"><div class="k">Holding</div><div class="v">{{ stats.open + stats.held }}</div><div class="s">{{ stats.held }} held to result</div></div>
-  <div class="kpi"><div class="k">Orders now</div><div class="v">{{ status.orders or 0 }}</div><div class="s">{{ status.games_quoted or 0 }} games</div></div>
-  <div class="kpi"><div class="k">Money in orders</div><div class="v">${{ (status.locked_usd or 0) | num(0) }}</div><div class="s">right now</div></div>
+<div class="kpis sw-kpis">
+  <div class="kpi lead"><div class="k">{{ 'רווח' if he else 'Profit' }}</div><div class="v {{ sign(stats.pnl) }}">{{ money(stats.pnl) }}</div><div class="s">{{ stats.closed }} {{ 'עסקאות שנסגרו' if he else 'closed trades' }}</div></div>
+  <div class="kpi"><div class="k">{{ 'תשואה' if he else 'Return' }}</div><div class="v {{ sign(stats.ret) }}">{{ stats.ret | pct(0) }}</div><div class="s">{{ 'על' if he else 'on' }} ${{ stats.staked | num(2) }} {{ 'שהושקעו' if he else 'spent' }}</div></div>
+  <div class="kpi"><div class="k">{{ 'קניות' if he else 'Buys' }}</div><div class="v">{{ stats.fills }}</div><div class="s">{{ stats.target }} {{ 'נמכרו ביעד' if he else 'sold at target' }}</div></div>
+  <div class="kpi"><div class="k">{{ 'פקודות ממתינות' if he else 'Orders waiting' }}</div><div class="v">{{ status.orders or 0 }}</div><div class="s">{{ status.games_quoted or 0 }} {{ 'משחקים' if he else 'games' }}</div></div>
 </div>
 
 <section class="card">
-  <h2>The $1,000 version</h2>
-  <p class="small muted">The same orders, sized for a $1,000 account: ${{ (small.budget or 800) | num(0) }} for waiting orders
-    and the rest kept free. The money goes first to "No" orders on games about to start, then to "Yes" orders, then to
-    games 2–3 hours away, {{ (small.shares_per_order or 100) | num(0) }} shares per order, until it runs out. The backtest
-    expects about $30–50 a month.</p>
-  <div class="kpis">
-    <div class="kpi lead"><div class="k">P&amp;L</div><div class="v {{ sign(small.pnl) }}">{{ '+' if small.pnl > 0 else ('−' if small.pnl < 0 else '') }}${{ (small.pnl | abs) | num(2) }}</div><div class="s">{{ small.closed }} closed</div></div>
-    <div class="kpi"><div class="k">Return per $</div><div class="v {{ sign(small.ret) }}">{{ small.ret | pct }}</div><div class="s">${{ small.staked | num(0) }} spent</div></div>
-    <div class="kpi"><div class="k">Fills</div><div class="v">{{ small.fills }}</div><div class="s">of {{ stats.fills }} at full size</div></div>
-    <div class="kpi"><div class="k">Orders now</div><div class="v">{{ small.orders or 0 }}</div><div class="s">{{ small.games or 0 }} games</div></div>
-    <div class="kpi"><div class="k">Money in orders</div><div class="v">${{ (small.locked_usd or 0) | num(0) }}</div><div class="s">of ${{ (small.budget or 800) | num(0) }}</div></div>
-  </div>
-  {% if points_sm %}
-  <h3>Cumulative P&amp;L of the $1,000 version ($)</h3>
-  <div class="chart-box" dir="ltr"><canvas id="pnl-sm" role="img" aria-label="Cumulative P&L in dollars of the $1,000 version; the closed trades table has the same figures"></canvas></div>
+  <h2>{{ 'העסקאות שלנו' if he else 'Our trades' }}</h2>
+  {% if trades %}
+  <div class="table-wrap sw-wrap"><table class="trades">
+    <thead><tr>
+      <th>{{ 'מתי קנינו' if he else 'When we bought' }}</th>
+      <th>{{ 'משחק' if he else 'Game' }}</th>
+      <th>{{ 'מה קנינו' if he else 'What we bought' }}</th>
+      <th class="n">{{ 'מניות' if he else 'Shares' }}</th>
+      <th class="n">{{ 'מחיר קנייה' if he else 'Bought at' }}</th>
+      <th class="n">{{ 'מחיר מכירה' if he else 'Sold at' }}</th>
+      <th class="n">{{ 'רווח' if he else 'Profit' }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in trades %}
+      <tr>
+        <td data-l="{{ 'מתי קנינו' if he else 'When we bought' }}">
+          <span class="big">{{ r.filled | when('%H:%M') }}</span>
+          <span class="sub">{{ r.filled | when('%a %d %b') }}{% if r.mins %} · {{ r.mins | round | int }} {{ 'דק׳ לפני המשחק' if he else 'min before kickoff' }}{% endif %}</span>
+        </td>
+        <td class="game" data-l="{{ 'משחק' if he else 'Game' }}">
+          <span class="big">{{ r.home }} – {{ r.away }}</span>
+          <span class="sub">{{ 'פתיחה' if he else 'Kickoff' }} {{ r.kickoff | when('%a %d %b, %H:%M') }}{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}</span>
+        </td>
+        <td data-l="{{ 'מה קנינו' if he else 'What we bought' }}">
+          <span class="chip">{{ r.token }}</span>
+          {% if r.q_sm %}<span class="sub">{{ 'בגרסת $1,000:' if he else '$1,000 version:' }} {{ r.q_sm | num(0) }} {{ 'מניות' if he else 'shares' }}</span>{% endif %}
+        </td>
+        <td class="n" data-l="{{ 'מניות' if he else 'Shares' }}">
+          <span class="big">{{ r.q | num(0) if r.q >= 1 else r.q | num(1) }}</span>
+          <span class="sub">${{ r.stake | num(2) }} {{ 'סה״כ' if he else 'total' }}</span>
+        </td>
+        <td class="n" data-l="{{ 'מחיר קנייה' if he else 'Bought at' }}">
+          <span class="big">{{ cents(r.L) }}</span>
+          <span class="sub">{{ 'לפני הנפילה' if he else 'was' }} {{ cents(r.c) }}</span>
+        </td>
+        <td class="n" data-l="{{ 'מחיר מכירה' if he else 'Sold at' }}">
+          {% if r.state == 'selling' %}
+            <span class="badge b-open">{{ 'ממתין למכירה' if he else 'Selling' }}</span>
+            <span class="sub">{{ 'יעד' if he else 'target' }} {{ cents(r.T) }}{% if r.q_exit %} · {{ r.q_exit | num(0) }} {{ 'נמכרו' if he else 'sold' }}{% endif %}</span>
+          {% elif r.state == 'held' %}
+            <span class="badge b-wait">{{ 'מחכה לתוצאה' if he else 'Waiting for result' }}</span>
+          {% else %}
+            <span class="big">{{ cents(r.sold_at) }}</span>
+            <span class="sub">{% if r.state == 'target' %}{{ 'ביעד: המחיר שלפני הנפילה' if he else 'at target (pre-dump price)' }}{% elif r.state == 'result' %}{{ 'בתוצאת המשחק' if he else 'at the game result' }}{% else %}{{ 'לפני הפתיחה, המחיר לא חזר' if he else "before kickoff, price didn't recover" }}{% endif %}</span>
+          {% endif %}
+        </td>
+        <td class="n" data-l="{{ 'רווח' if he else 'Profit' }}">
+          {% if r.pnl is not none %}
+            <span class="big {{ sign(r.pnl) }}">{{ money(r.pnl) }}</span>
+            <span class="sub {{ sign(r.ret) }}">{{ r.ret | pct(0) }}</span>
+          {% else %}<span class="muted">–</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="small muted sw-foot">{% if he %}"לא X" = מניה שמשלמת אם X לא קורה. השעות לפי שעון ישראל. המחירים בסנטים למניה; מניה שצדקה משלמת $1.
+    {% else %}"Not a draw" / "X doesn't win" = a share that pays if that does <i>not</i> happen. Times are Israel time. Prices are
+    cents per share; a share that turns out right pays $1.{% endif %}</p>
+  {% else %}
+  <p class="empty">{{ 'עוד אין עסקאות. זה נורמלי: מכירות בהלה נדירות (בערך 3–7 בחודש).' if he else 'No trades yet. That is normal: panic sales are rare (about 3–7 a month).' }}</p>
   {% endif %}
 </section>
 
 {% if points %}
 <section class="card">
-  <h2>Cumulative P&amp;L at full size ($)</h2>
-  <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="Cumulative P&L in dollars; the closed trades table has the same figures"></canvas></div>
+  <h2>{{ 'רווח מצטבר ($)' if he else 'Profit over time ($)' }}</h2>
+  <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="Cumulative profit in dollars; the trades table has the same figures"></canvas></div>
 </section>
 {% endif %}
 
 <section class="card">
-  <h2>Holding ({{ open | length }})</h2>
-  {% if open %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>We bought</th><th class="n">Price before the dump</th><th class="n">We paid</th>
-      <th class="n">Shares</th><th class="n">Sell target</th><th class="n">Sold</th><th class="hide-sm">Filled</th><th>Status</th></tr></thead>
-    <tbody>
-    {% for r in open %}
-      <tr>
-        <td class="t">{{ r.kickoff | when }}</td>
-        <td class="match">{{ r.home }} – {{ r.away }}{% if r.url %}<span class="muted"><a href="{{ r.url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a></span>{% endif %}</td>
-        <td class="pick-cell">{{ r.token }}</td>
-        <td class="n">{{ cents(r.c) }}</td><td class="n">{{ cents(r.L) }}</td><td class="n">{{ r.q | num(0) }}</td>
-        <td class="n">{{ cents(r.T) }}</td><td class="n">{{ r.q_exit | num(0) }}</td>
-        <td class="t hide-sm">{{ r.filled | when }}</td>
-        <td>{% if r.status == 'held' %}<span class="badge b-wait">Held to result</span>{% else %}<span class="badge b-open">Selling</span>{% endif %}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% else %}<p class="empty">Nothing bought right now.</p>{% endif %}
-
-  <h3>Closed ({{ closed | length }})</h3>
-  {% if closed %}
-  <p class="small muted">How to read a row: someone sold in a panic, and the price fell through our waiting buy order, so we
-    bought <b>Shares</b> at <b>We paid</b>, below the <b>Price before the dump</b>. We then offered them at the
-    <b>Sell target</b> (that earlier price). "Sold at target" means buyers took them all there; "Sold before kickoff"
-    means what was left was sold 5 minutes before kickoff at the price shown. "Not X" means we bought the share that wins
-    if X does <i>not</i> happen. The last two columns show the same trade in the $1,000 version; "–" means that version
-    had no money on this order at the time (its $800 was in orders on other games).</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>We bought</th><th class="n">Price before the dump</th><th class="n">We paid</th>
-      <th class="n">Shares</th><th class="n">Sell target</th><th>How</th><th class="n">P&amp;L $</th><th class="n">Return</th><th class="n hide-sm">{{ t.running }}</th>
-      <th class="n">$1,000 version: shares</th><th class="n">P&amp;L $</th></tr></thead>
-    <tbody>
-    {% for r in closed %}
-      <tr>
-        <td class="t">{{ r.kickoff | when }}</td>
-        <td class="match">{{ r.home }} – {{ r.away }}<span class="muted">filled {{ r.filled | when }}{% if r.mins %} · {{ r.mins | round | int }} min before kickoff{% endif %}</span></td>
-        <td class="pick-cell">{{ r.token }}</td>
-        <td class="n">{{ cents(r.c) }}</td><td class="n">{{ cents(r.L) }}</td><td class="n">{{ r.q | num(0) }}</td>
-        <td class="n">{{ cents(r.T) }}</td>
-        <td>{% if r.how == 'target' %}<span class="badge b-won">Sold at target</span>
-            {% elif r.how == 'held to result' %}<span class="badge b-wait">Held to result</span>
-            {% else %}<span class="badge b-void">Sold before kickoff{% if r.liq %} at {{ cents(r.liq) }}{% endif %}</span>{% endif %}</td>
-        <td class="n {{ sign(r.pnl) }}">{{ r.pnl | num(2, True) }}</td>
-        <td class="n {{ sign(r.ret) }}">{{ r.ret | pct(0) }}</td>
-        <td class="n hide-sm {{ sign(r.running) }}">{{ r.running | num(2, True) }}</td>
-        <td class="n">{{ r.q_sm | num(0) }}</td>
-        <td class="n {{ sign(r.pnl_sm) }}">{% if r.q_sm %}{{ r.pnl_sm | num(2, True) }}{% else %}–{% endif %}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% else %}<p class="empty">No closed trades yet.</p>{% endif %}
+  <h2>{{ 'גרסת $1,000' if he else 'The $1,000 version' }}</h2>
+  <p class="small muted">{% if he %}אותן פקודות בגודל שחשבון של $1,000 יכול להרשות: עד ${{ (small.budget or 800) | num(0) }} בפקודות ממתינות,
+    {{ (small.shares_per_order or 100) | num(0) }} מניות לפקודה, קודם למשחקים שמתחילים בקרוב. צפי בבקטסט: כ-$30–50 בחודש.
+    {% else %}The same orders at a size a $1,000 account can afford: up to ${{ (small.budget or 800) | num(0) }} in waiting
+    orders, {{ (small.shares_per_order or 100) | num(0) }} shares per order, games about to start first. Backtest: about $30–50 a month.{% endif %}</p>
+  <div class="kpis sw-kpis">
+    <div class="kpi lead"><div class="k">{{ 'רווח' if he else 'Profit' }}</div><div class="v {{ sign(small.pnl) }}">{{ money(small.pnl) }}</div><div class="s">{{ small.closed }} {{ 'עסקאות' if he else 'trades' }}</div></div>
+    <div class="kpi"><div class="k">{{ 'תשואה' if he else 'Return' }}</div><div class="v {{ sign(small.ret) }}">{{ small.ret | pct(0) }}</div><div class="s">{{ 'על' if he else 'on' }} ${{ small.staked | num(2) }}</div></div>
+    <div class="kpi"><div class="k">{{ 'קניות' if he else 'Buys' }}</div><div class="v">{{ small.fills }}</div><div class="s">{{ 'מתוך' if he else 'of' }} {{ stats.fills }}</div></div>
+    <div class="kpi"><div class="k">{{ 'כסף בפקודות' if he else 'Money in orders' }}</div><div class="v">${{ (small.locked_usd or 0) | num(0) }}</div><div class="s">{{ 'מתוך' if he else 'of' }} ${{ (small.budget or 800) | num(0) }}</div></div>
+  </div>
+  {% if points_sm %}
+  <div class="chart-box" dir="ltr"><canvas id="pnl-sm" role="img" aria-label="Cumulative profit in dollars of the $1,000 version"></canvas></div>
+  {% endif %}
 </section>
 
 <section class="card">
   <details class="more">
-    <summary>Orders resting now ({{ live | length }}) · games kicking off in the next 3 hours</summary>
+    <summary>{{ 'פקודות שממתינות עכשיו' if he else 'Orders waiting now' }} ({{ live | length }})</summary>
     {% if live %}
     <div class="table-wrap"><table>
-      <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>Buy</th><th class="n">Price now</th><th class="n">Our bid</th><th class="n">Level</th><th class="n">Shares in the $1,000 version</th></tr></thead>
+      <thead><tr><th>{{ t.kickoff }}</th><th>{{ 'משחק' if he else 'Game' }}</th><th>{{ 'קונים' if he else 'Buy' }}</th><th class="n">{{ 'מחיר עכשיו' if he else 'Price now' }}</th><th class="n">{{ 'ההצעה שלנו' if he else 'Our bid' }}</th><th class="n">{{ 'מניות ($1,000)' if he else 'Shares ($1,000)' }}</th></tr></thead>
       <tbody>
       {% for o in live %}
         <tr><td class="t">{{ o.kickoff | when }}</td><td class="match">{{ o.home }} – {{ o.away }}</td><td>{{ o.token }}</td>
-          <td class="n">{{ cents(o.c) }}</td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.level }}</td><td class="n">{{ o.sm | num(0) }}</td></tr>
+          <td class="n">{{ cents(o.c) }}</td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.sm | num(0) }}</td></tr>
       {% endfor %}
       </tbody>
     </table></div>
-    {% else %}<p class="empty">No games in the window right now.</p>{% endif %}
+    {% else %}<p class="empty">{{ 'אין משחקים ב-3 השעות הקרובות.' if he else 'No games in the next 3 hours.' }}</p>{% endif %}
   </details>
   <details class="more">
-    <summary>The rules</summary>
+    <summary>{{ 'איך זה עובד' if he else 'How it works' }}</summary>
     <ul class="small">
       <li><b>Which games:</b> every Winner game matched to Polymarket, from 3 hours to 10 minutes before kickoff, for each
-        outcome on both sides. Buying "Yes" catches dumps and buying "No" catches spikes. The price must be 8–92¢.</li>
-      <li><b>Two bids:</b> level A at the lower of (price − 15¢) and 60% of the price; level B at the lower of (price − 20¢)
-        and half the price. Each is 500 shares.</li>
-      <li><b>Winner check:</b> we bid only if Winner's fair price for that side is at least 6¢ above our bid, so a fill means
-        the dump pushed the price away from fair value.</li>
-      <li><b>Selling:</b> a sell order at the price from before the dump, which counts only for shares real buyers bought above it.
-        Whatever is left 5 minutes before kickoff is sold 1¢ under the last real sale (fee paid). If there was no such sale,
-        it is held to the result.</li>
-      <li><b>Cooldown:</b> 60 minutes after a fill before the same bid is placed again.</li>
+        outcome on both sides ("X wins" and "X doesn't win"). The price must be 8–92¢.</li>
+      <li><b>Two buy orders per share:</b> one at the lower of (price − 15¢) and 60% of the price, one at the lower of
+        (price − 20¢) and half the price. Each is 500 shares. A buy only counts when a real Polymarket trade went below our
+        price, and only for the shares that traded there.</li>
+      <li><b>Winner check:</b> we bid only if Winner's fair price is at least 6¢ above our bid, so a buy means the dump pushed
+        the price away from fair value.</li>
+      <li><b>Selling:</b> right after a buy we offer the shares at the price from before the dump. A sale counts only for
+        shares real buyers bought above that price. Whatever is left 5 minutes before kickoff is sold 1¢ under the last real
+        sale (fee paid); if there was none, it is held to the result.</li>
+      <li><b>Expectations</b> (backtest, 16k games): about 3–7 buys a month, about +70% per $ spent, about $150–220 a month at
+        this size. This size needs $60–90k free at the busiest moments, hence the $1,000 version.</li>
     </ul>
   </details>
 </section>
@@ -159,27 +161,28 @@
   const make = (id, points) => {
     const el = document.getElementById(id);
     if (!el || !points.length) return;
+    points = [{ x: points[0].x, y: 0 }, ...points];      // the line starts at $0
     let chart;
     const draw = () => {
-    if (chart) chart.destroy();
-    const grid = css('--grid'), muted = css('--muted');
-    chart = new Chart(el, {
-      type: 'line',
-      data: { datasets: [{ label: 'P&L', data: points, borderColor: css('--series-1'), backgroundColor: css('--series-1'),
-        borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 12, tension: 0, stepped: 'after' }] },
-      options: {
-        maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
-        plugins: { legend: { display: false },
-          tooltip: { callbacks: { label: c => `${c.parsed.y >= 0 ? '+' : ''}$${c.parsed.y.toFixed(2)}` } } },
-        scales: {
-          x: { type: 'time', time: { unit: 'day', tooltipFormat: 'dd MMM HH:mm' }, grid: { display: false },
-               border: { color: grid }, ticks: { color: muted, maxRotation: 0 } },
-          y: { grid: { color: ctx => ctx.tick.value === 0 ? muted : grid }, border: { display: false },
-               ticks: { color: muted, callback: v => (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v) } }
+      if (chart) chart.destroy();
+      const grid = css('--grid'), muted = css('--muted');
+      chart = new Chart(el, {
+        type: 'line',
+        data: { datasets: [{ label: 'Profit', data: points, borderColor: css('--series-1'), backgroundColor: css('--series-1'),
+          borderWidth: 2, pointRadius: 3, pointHoverRadius: 6, pointHitRadius: 12, tension: 0, stepped: 'after' }] },
+        options: {
+          maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },
+          plugins: { legend: { display: false },
+            tooltip: { callbacks: { label: c => `${c.parsed.y >= 0 ? '+' : '−'}$${Math.abs(c.parsed.y).toFixed(2)}` } } },
+          scales: {
+            x: { type: 'time', time: { tooltipFormat: 'dd MMM HH:mm' }, grid: { display: false },
+                 border: { color: grid }, ticks: { color: muted, maxRotation: 0 } },
+            y: { beginAtZero: true, grid: { color: ctx => ctx.tick.value === 0 ? muted : grid }, border: { display: false },
+                 ticks: { color: muted, callback: v => (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v) } }
+          }
         }
-      }
-    });
-  };
+      });
+    };
     draw();
     document.addEventListener('themechange', draw);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);

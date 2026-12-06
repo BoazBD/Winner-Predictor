@@ -241,6 +241,17 @@ def get_sweep():
     return dict(positions=positions, status=status)
 
 
+def get_news():
+    """news_v1 (5-minute Lambda news_catch): every paper position (one per signal; a few a month) and the last run's status."""
+    positions = []
+    for d in db_firestore.collection("news_positions").stream():
+        p = d.to_dict()
+        p["doc_id"] = d.id
+        positions.append(p)
+    status = db_firestore.collection("meta").document("news_status").get().to_dict() or {}
+    return dict(positions=positions, status=status)
+
+
 def get_slack_picks_from_firestore(docs):
     """Picks (slack_picks, oddsflow_picks, paper_bets snapshots) as plain dicts (match_time / flagged_at parsed)."""
     picks = []

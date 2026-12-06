@@ -60,3 +60,25 @@ aws lambda add-permission --function-name $SWEEP_FN --statement-id "AllowSweepRu
 aws events put-targets --rule $SWEEP_RULE --region $AWS_REGION \
   --targets "Id"="1","Arn"="$(aws lambda get-function --function-name $SWEEP_FN --region $AWS_REGION --query Configuration.FunctionArn --output text)" >/dev/null
 echo "Deployed $SWEEP_FN, scheduled by $SWEEP_RULE (every 5 minutes)"
+
+# news_v1 (news.py): same image, its own handler, every 5 minutes. Paper only.
+NEWS_FN="news_catch"; NEWS_RULE="news_catch-5min"
+NEWS_ENV="Variables={GOOGLE_APPLICATION_CREDENTIALS=service-account.json,NEWS_STAKE=100}"
+if ! aws lambda get-function --function-name $NEWS_FN --region $AWS_REGION &>/dev/null; then
+  aws lambda create-function --function-name $NEWS_FN --package-type Image --code ImageUri=$URI:latest \
+    --image-config 'Command=["news.lambda_handler"]' --role $ROLE_ARN --timeout 180 --memory-size 1024 \
+    --environment "$NEWS_ENV" --region $AWS_REGION >/dev/null
+else
+  aws lambda update-function-code --function-name $NEWS_FN --image-uri $URI:latest --region $AWS_REGION >/dev/null
+  aws lambda wait function-updated --function-name $NEWS_FN --region $AWS_REGION
+  aws lambda update-function-configuration --function-name $NEWS_FN --image-config 'Command=["news.lambda_handler"]' \
+    --timeout 180 --memory-size 1024 --environment "$NEWS_ENV" --region $AWS_REGION >/dev/null
+fi
+aws lambda wait function-active-v2 --function-name $NEWS_FN --region $AWS_REGION
+aws events put-rule --name $NEWS_RULE --schedule-expression "rate(5 minutes)" --state ENABLED --region $AWS_REGION >/dev/null
+aws lambda add-permission --function-name $NEWS_FN --statement-id "AllowNewsRule" --action "lambda:InvokeFunction" \
+  --principal events.amazonaws.com --source-arn $(aws events describe-rule --name $NEWS_RULE --region $AWS_REGION --query Arn --output text) \
+  --region $AWS_REGION &>/dev/null || true
+aws events put-targets --rule $NEWS_RULE --region $AWS_REGION \
+  --targets "Id"="1","Arn"="$(aws lambda get-function --function-name $NEWS_FN --region $AWS_REGION --query Configuration.FunctionArn --output text)" >/dev/null
+echo "Deployed $NEWS_FN, scheduled by $NEWS_RULE (every 5 minutes)"
