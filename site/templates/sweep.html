@@ -22,7 +22,7 @@
 <div class="kpis sw-kpis">
   <div class="kpi lead"><div class="k">{{ 'רווח' if he else 'Profit' }}</div><div class="v {{ sign(stats.pnl) }}">{{ money(stats.pnl) }}</div><div class="s">{{ stats.closed }} {{ 'עסקאות שנסגרו' if he else 'closed trades' }}</div></div>
   <div class="kpi"><div class="k">{{ 'תשואה' if he else 'Return' }}</div><div class="v {{ sign(stats.ret) }}">{{ stats.ret | pct(0) }}</div><div class="s">{{ 'על' if he else 'on' }} ${{ stats.staked | num(2) }} {{ 'שהושקעו' if he else 'spent' }}</div></div>
-  <div class="kpi"><div class="k">{{ 'קניות' if he else 'Buys' }}</div><div class="v">{{ stats.fills }}</div><div class="s">{{ stats.target }} {{ 'נמכרו ביעד' if he else 'sold at target' }}{% if stats.voided %} · {{ stats.voided }} void{% endif %}</div></div>
+  <div class="kpi"><div class="k">{{ 'קניות' if he else 'Buys' }}</div><div class="v">{{ stats.fills }}</div><div class="s">{{ stats.target }} {{ 'נמכרו ביעד' if he else 'sold at target' }}{% if stats.voided %} · {{ stats.voided }} {{ 'בוטלו' if he else 'void' }}{% endif %}</div></div>
   <div class="kpi"><div class="k">{{ 'פקודות ממתינות' if he else 'Orders waiting' }}</div><div class="v">{{ status.orders or 0 }}</div><div class="s">{{ status.games_quoted or 0 }} {{ 'משחקים' if he else 'games' }}</div></div>
 </div>
 
@@ -47,7 +47,7 @@
           <span class="sub">{{ r.filled | when('%a %d %b') }}{% if r.mins %} · {{ r.mins | round | int }} {{ 'דק׳ לפני המשחק' if he else 'min before kickoff' }}{% endif %}</span>
         </td>
         <td class="game" data-l="{{ 'משחק' if he else 'Game' }}">
-          <span class="big">{{ r.home }} vs {{ r.away }}</span>
+          <span class="big">{{ r.home }} {{ 'נגד' if he else 'vs' }} {{ r.away }}</span>
           <span class="sub">{{ 'פתיחה' if he else 'Kickoff' }} {{ r.kickoff | when('%a %d %b, %H:%M') }}{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}</span>
         </td>
         <td data-l="{{ 'מה קנינו' if he else 'What we bought' }}">
@@ -69,8 +69,8 @@
           {% elif r.state == 'held' %}
             <span class="badge b-wait">{{ 'מחכה לתוצאה' if he else 'Waiting for result' }}</span>
           {% elif r.state == 'void' %}
-            <span class="badge b-void">Void: data error</span>
-            <span class="sub">Polymarket's corrected data shows no trade below our price, so this buy never happened</span>
+            <span class="badge b-void">{{ 'בוטל: טעות בנתונים' if he else 'Void: data error' }}</span>
+            <span class="sub">{{ 'הנתונים המתוקנים של פולימרקט לא מראים עסקה מתחת למחיר שלנו, אז הקנייה הזו לא קרתה' if he else "Polymarket's corrected data shows no trade below our price, so this buy never happened" }}</span>
           {% else %}
             <span class="big">{{ cents(r.sold_at) }}</span>
             <span class="sub">{% if r.state == 'target' %}{{ 'ביעד: המחיר שלפני הנפילה' if he else 'at target (pre-dump price)' }}{% elif r.state == 'result' %}{{ 'בתוצאת המשחק' if he else 'at the game result' }}{% else %}{{ 'לפני הפתיחה, המחיר לא חזר' if he else "before kickoff, price didn't recover" }}{% endif %}</span>
@@ -97,7 +97,7 @@
 {% if points %}
 <section class="card">
   <h2>{{ 'רווח מצטבר ($)' if he else 'Profit over time ($)' }}</h2>
-  <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="Cumulative profit in dollars; the trades table has the same figures"></canvas></div>
+  <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="{{ 'רווח מצטבר בדולרים; אותם נתונים בטבלת העסקאות' if he else 'Cumulative profit in dollars; the trades table has the same figures' }}"></canvas></div>
 </section>
 {% endif %}
 
@@ -114,7 +114,7 @@
     <div class="kpi"><div class="k">{{ 'כסף בפקודות' if he else 'Money in orders' }}</div><div class="v">${{ (small.locked_usd or 0) | num(0) }}</div><div class="s">{{ 'מתוך' if he else 'of' }} ${{ (small.budget or 800) | num(0) }}</div></div>
   </div>
   {% if points_sm %}
-  <div class="chart-box" dir="ltr"><canvas id="pnl-sm" role="img" aria-label="Cumulative profit in dollars of the $1,000 version"></canvas></div>
+  <div class="chart-box" dir="ltr"><canvas id="pnl-sm" role="img" aria-label="{{ 'רווח מצטבר בדולרים של גרסת $1,000' if he else 'Cumulative profit in dollars of the $1,000 version' }}"></canvas></div>
   {% endif %}
 </section>
 
@@ -126,7 +126,7 @@
       <thead><tr><th>{{ t.kickoff }}</th><th>{{ 'משחק' if he else 'Game' }}</th><th>{{ 'קונים' if he else 'Buy' }}</th><th class="n">{{ 'מחיר עכשיו' if he else 'Price now' }}</th><th class="n">{{ 'ההצעה שלנו' if he else 'Our bid' }}</th><th class="n">{{ 'מניות ($1,000)' if he else 'Shares ($1,000)' }}</th></tr></thead>
       <tbody>
       {% for o in live %}
-        <tr><td class="t">{{ o.kickoff | when }}</td><td class="match">{{ o.home }} vs {{ o.away }}</td><td>{{ o.token }}</td>
+        <tr><td class="t">{{ o.kickoff | when }}</td><td class="match">{{ o.home }} {{ 'נגד' if he else 'vs' }} {{ o.away }}</td><td>{{ o.token }}</td>
           <td class="n">{{ cents(o.c) }}</td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.sm | num(0) }}</td></tr>
       {% endfor %}
       </tbody>
@@ -135,6 +135,22 @@
   </details>
   <details class="more">
     <summary>{{ 'איך זה עובד' if he else 'How it works' }}</summary>
+{% if he %}
+    <ul class="small">
+      <li><b>אילו משחקים:</b> כל משחק של Winner שהותאם לפולימרקט, משלוש שעות ועד 10 דקות לפני הפתיחה, לכל תוצאה בשני
+        הצדדים ("X מנצחת" ו-"X לא מנצחת"). המחיר צריך להיות בין 8 ל-92 סנט.</li>
+      <li><b>שתי פקודות קנייה לכל מניה:</b> אחת בנמוך מבין (המחיר פחות 15 סנט) ו-60% מהמחיר, ואחת בנמוך מבין (המחיר פחות
+        20 סנט) וחצי מהמחיר. כל אחת של 500 מניות. קנייה נספרת רק כשעסקה אמיתית בפולימרקט ירדה מתחת למחיר שלנו, ורק על
+        המניות שנסחרו שם.</li>
+      <li><b>בדיקה מול Winner:</b> מציעים רק אם המחיר ההוגן לפי Winner גבוה לפחות ב-6 סנט מההצעה שלנו, כך שקנייה אומרת
+        שהמכירה דחפה את המחיר הרחק מהערך ההוגן.</li>
+      <li><b>מכירה:</b> מיד אחרי קנייה אנחנו מציעים את המניות במחיר שהיה לפני הנפילה. מכירה נספרת רק על מניות שקונים
+        אמיתיים קנו מעל המחיר הזה. מה שנשאר 5 דקות לפני הפתיחה נמכר סנט אחד מתחת למכירה האמיתית האחרונה (כולל עמלה); אם
+        לא הייתה כזו, מחזיקים עד התוצאה.</li>
+      <li><b>ציפיות</b> (בקטסט על 16 אלף משחקים): בערך 3–7 קניות בחודש, בערך 70%+ רווח על כל דולר, בערך $150–220 בחודש
+        בגודל הזה. ברגעים העמוסים הגודל הזה צריך $60–90 אלף פנויים, ולכן יש גרסת $1,000.</li>
+    </ul>
+    {% else %}
     <ul class="small">
       <li><b>Which games:</b> every Winner game matched to Polymarket, from 3 hours to 10 minutes before kickoff, for each
         outcome on both sides ("X wins" and "X doesn't win"). The price must be 8–92¢.</li>
@@ -149,6 +165,7 @@
       <li><b>Expectations</b> (backtest, 16k games): about 3–7 buys a month, about +70% per $ spent, about $150–220 a month at
         this size. At its busiest this size needs $60–90k free, which is why there is a $1,000 version.</li>
     </ul>
+    {% endif %}
   </details>
 </section>
 {% endblock %}
@@ -171,7 +188,7 @@
       const grid = css('--grid'), muted = css('--muted');
       chart = new Chart(el, {
         type: 'line',
-        data: { datasets: [{ label: 'Profit', data: points, borderColor: css('--series-1'), backgroundColor: css('--series-1'),
+        data: { datasets: [{ label: '{{ 'רווח' if he else 'Profit' }}', data: points, borderColor: css('--series-1'), backgroundColor: css('--series-1'),
           borderWidth: 2, pointRadius: 3, pointHoverRadius: 6, pointHitRadius: 12, tension: 0, stepped: 'after' }] },
         options: {
           maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', intersect: false },

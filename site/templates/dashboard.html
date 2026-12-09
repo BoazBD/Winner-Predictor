@@ -21,7 +21,7 @@
   {% for r in rows %}
     <tr>
       <td class="t">{{ r.kickoff | when }}</td>
-      <td class="match">{{ r.home }} vs {{ r.away }}<span class="muted">{{ r.league }}</span></td>
+      <td class="match">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}<span class="muted">{{ r.league }}</span></td>
       <td class="pick-cell">{{ r.pick }}</td>
       <td class="n hide-sm">{{ r.winner_odds | num }}</td>
       <td class="n">{{ poly_cell(r) }}</td>
@@ -50,7 +50,7 @@
   <tbody>
   {% for r in rows %}
     <tr><td class="t">{{ r.kickoff | when }}</td>
-      <td class="match">{{ r.home }} vs {{ r.away }}<span class="muted">{{ r.league }}</span></td>
+      <td class="match">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}<span class="muted">{{ r.league }}</span></td>
       <td class="pick-cell">{{ r.pick }}</td><td class="n">{{ r.odds | num }}</td>
       <td class="n hide-sm">{{ (r.p_model * 100) | pct(1, False) if r.p_model is not none else '–' }}</td>
       <td class="n">{{ (r.ev * 100) | pct if r.ev is not none else '–' }}</td>
@@ -97,7 +97,7 @@
   <section class="card">
     <h2>{{ t.cum }}</h2>
     <div class="legend">{% for s in chart %}<span><i class="dot s{{ s.slot }}"></i>{{ s.label }}</span>{% endfor %}</div>
-    <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="{{ t.cum }}; the comparison table has the same figures"></canvas></div>
+    <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="{{ t.cum }}; {{ tr('the comparison table has the same figures', 'אותם נתונים מופיעים בטבלת ההשוואה') }}"></canvas></div>
   </section>
 </div>
 
@@ -117,7 +117,7 @@
   {% set s = sel.stats %}
   <div class="kpis">
     <div class="kpi lead" title="{{ t.clv_help }}"><div class="k">{{ t.clv }}</div><div class="v {{ sign(s.clv) }}">{{ s.clv | pct }}</div><div class="s">{{ s.settled }} {{ t.settled | lower }}</div></div>
-    <div class="kpi"><div class="k">{{ t.pnl }}</div><div class="v {{ sign(s.pnl) }}">{{ s.pnl | num(2, True) }}</div><div class="s">units</div></div>
+    <div class="kpi"><div class="k">{{ t.pnl }}</div><div class="v {{ sign(s.pnl) }}">{{ s.pnl | num(2, True) }}</div><div class="s">{{ tr('units', 'יחידות') }}</div></div>
     <div class="kpi"><div class="k">{{ t.roi }}</div><div class="v {{ sign(s.roi) }}">{{ s.roi | pct }}</div><div class="s">&nbsp;</div></div>
     <div class="kpi"><div class="k">{{ t.win_rate }}</div><div class="v">{{ s.win_rate | pct(0, False) }}</div><div class="s">{{ s.won }}/{{ s.settled }}</div></div>
     <div class="kpi"><div class="k">{{ t.avg_odds }}</div><div class="v">{{ s.avg_odds | num }}</div><div class="s">&nbsp;</div></div>
@@ -139,8 +139,8 @@
 {% if picks %}
 <section class="card">
   <details class="more">
-    <summary>{{ t.winner_picks }}: {{ picks.stats.bets }} bets · {{ t.pnl }} {{ picks.stats.pnl | num(2, True) }} · {{ t.roi }} {{ picks.stats.roi | pct }}</summary>
-    <p class="muted small">The model's own picks, bet at Winner's odds (first time its rule fires). Shown for comparison with the Polymarket results above.</p>
+    <summary>{{ t.winner_picks }}: {{ picks.stats.bets }} {{ tr('bets', 'הימורים') }} · {{ t.pnl }} {{ picks.stats.pnl | num(2, True) }} · {{ t.roi }} {{ picks.stats.roi | pct }}</summary>
+    <p class="muted small">{{ tr("The model's own picks, bet at Winner's odds (first time its rule fires). Shown for comparison with the Polymarket results above.", 'הבחירות של המודל עצמו, בהימור ביחסי Winner (בפעם הראשונה שהכלל שלו מתקיים). מוצג להשוואה עם התוצאות בפולימרקט למעלה.') }}</p>
     {% if picks.open %}<h3>{{ t.open }} ({{ picks.open | length }})</h3>{{ pick_table(picks.open) }}{% endif %}
     {% if picks.awaiting %}<h3>{{ t.awaiting }} ({{ picks.awaiting | length }})</h3>{{ pick_table(picks.awaiting) }}{% endif %}
     <h3>{{ t.history }} ({{ picks.settled | length }})</h3>
@@ -167,7 +167,7 @@
       const ctx = c.ctx; ctx.save(); ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = css('--ink-2'); ctx.textBaseline = 'middle';
       const ends = c.data.datasets.map((d, i) => {
         const pts = c.getDatasetMeta(i).data, last = pts[pts.length - 1];
-        return last && { text: d.label.replace(' model', ''), x: last.x, y: last.y };
+        return last && { text: d.label.replace(' model', '').replace('מודל ', ''), x: last.x, y: last.y };
       }).filter(Boolean).sort((a, b) => a.y - b.y);
       ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 15) e.y = ends[i - 1].y + 15; });   // no overlapping labels
       ends.forEach(e => {
@@ -189,7 +189,7 @@
         maintainAspectRatio: false, animation: false,
         interaction: { mode: 'nearest', intersect: false },
         plugins: { legend: { display: false },
-          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${c.parsed.y.toFixed(2)} units` } } },
+          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${c.parsed.y.toFixed(2)} {{ tr('units', 'יחידות') }}` } } },
         scales: {
           x: { type: 'time', time: { unit: 'day', tooltipFormat: 'dd MMM HH:mm' }, grid: { display: false },
                border: { color: grid }, ticks: { color: muted, maxRotation: 0 } },

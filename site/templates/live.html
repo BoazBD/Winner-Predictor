@@ -1,43 +1,52 @@
 {% extends "base.html" %}
-{% block title %}{{ SEO.en.live[0] }}{% endblock %}
-{% block description %}{{ SEO.en.live[1] }}{% endblock %}
+{% block title %}{{ SEO[lang].live[0] }}{% endblock %}
+{% block description %}{{ SEO[lang].live[1] }}{% endblock %}
 
 {% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
 {% macro cents(x) %}{% if x is none %}–{% else %}{{ ((x * 100) | round(1)) | string | replace('.0', '') }}¢{% endif %}{% endmacro %}
 {% macro money(x) %}{% if x is none %}–{% else %}{{ '+' if x > 0 else ('−' if x < 0 else '') }}${{ (x | abs) | num(2) }}{% endif %}{% endmacro %}
 
 {% block content %}
+{% if he %}
+{% set labels = {'halt': 'עצור', 'off': 'כבוי', 'observe': 'צפייה בלבד', 'exit_only': 'מכירה בלבד', 'live': 'סוחר'} %}
+{% set notes = {'halt': 'עצירת חירום: כל הפקודות של הבוט מבוטלות ושום דבר לא נשלח.',
+                'off': 'אין קניות חדשות. מניות שכבר בידיו עדיין נמכרות.',
+                'observe': 'קורא את החשבון ומראה מה היה עושה, אבל לא שולח כלום.',
+                'exit_only': 'אין קניות חדשות. הוא רק מוכר את מה שכבר בידיו.',
+                'live': 'מציב פקודות אמיתיות בפולימרקט. בודק את החשבון כל דקה.'} %}
+{% else %}
 {% set labels = {'halt': 'Stopped', 'off': 'Off', 'observe': 'Watching only', 'exit_only': 'Selling only', 'live': 'Trading'} %}
 {% set notes = {'halt': 'Emergency stop: every order of the bot is cancelled and nothing is sent.',
                 'off': 'No new buys. Shares it already holds are still sold.',
                 'observe': 'Reads the account and shows what it would do, but sends nothing.',
                 'exit_only': 'No new buys. It only sells what it already holds.',
                 'live': 'Placing real orders on Polymarket. Checks the account every minute.'} %}
+{% endif %}
 {% set budget = control.budget_usd or 0 %}
 {% set used = (status.resting_buy_usd or 0) + (status.positions_cost or 0) %}
 
 <div class="lx-head">
   <div>
-    <h1>Real money</h1>
-    <p class="muted">The Panic catcher with a real Polymarket account: ${{ budget | num(0) }} budget, live since {{ live_start | when('%d %b %Y') }}.</p>
+    <h1>{{ t.live }}</h1>
+    <p class="muted">{{ tr('The Panic catcher with a real Polymarket account:', 'תופס הפאניקה עם חשבון פולימרקט אמיתי:') }} {{ tr('budget', 'תקציב') }} ${{ budget | num(0) }}, {{ tr('live since', 'פעיל מאז') }} {{ live_start | when('%d %b %Y') }}.</p>
   </div>
   <div class="lx-pill lx-{{ mode }}{% if stale and mode != 'off' %} lx-stale{% endif %}" title="{{ notes.get(mode, '') }}">
     <span class="lx-dot" aria-hidden="true"></span>
     <b>{{ labels.get(mode, mode) }}</b>
-    <span class="muted">· {% if last_ts %}checked <span data-ago="{{ last_ts }}">{{ last_run | when('%H:%M') }}</span>{% else %}not started{% endif %}</span>
+    <span class="muted">· {% if last_ts %}{{ tr('checked', 'נבדק') }} <span data-ago="{{ last_ts }}">{{ last_run | when('%H:%M') }}</span>{% else %}{{ tr('not started', 'לא התחיל') }}{% endif %}</span>
   </div>
 </div>
 
 {% if (stale and mode != 'off') or errors or status.last_error or status.login_ok == false or status.geoblocked or control.reason and mode == 'exit_only' %}
 <div class="lx-alert" role="status">
-  <b>Needs attention</b>
+  <b>{{ tr('Needs attention', 'דורש תשומת לב') }}</b>
   <ul>
-    {% if stale and mode != 'off' %}<li>The bot hasn't checked in for over 5 minutes.</li>{% endif %}
-    {% if mode == 'exit_only' and control.reason %}<li>Selling only: {{ control.reason }}</li>{% endif %}
-    {% if status.geoblocked %}<li>Polymarket reports the location as blocked ({{ status.country }}). No buys.</li>{% endif %}
-    {% if status.login_ok == false %}<li>Couldn't log in to the Polymarket account.</li>{% endif %}
+    {% if stale and mode != 'off' %}<li>{{ tr("The bot hasn't checked in for over 5 minutes.", 'הבוט לא דיווח כבר יותר מ-5 דקות.') }}</li>{% endif %}
+    {% if mode == 'exit_only' and control.reason %}<li>{{ tr('Selling only:', 'מכירה בלבד:') }} {{ control.reason }}</li>{% endif %}
+    {% if status.geoblocked %}<li>{{ tr('Polymarket reports the location as blocked', 'פולימרקט מדווח שהמיקום חסום') }} ({{ status.country }}). {{ tr('No buys.', 'אין קניות.') }}</li>{% endif %}
+    {% if status.login_ok == false %}<li>{{ tr("Couldn't log in to the Polymarket account.", 'לא הצליח להתחבר לחשבון פולימרקט.') }}</li>{% endif %}
     {% for e in errors[:6] %}<li>{{ e }}</li>{% endfor %}
-    {% if status.last_error %}<li>Last crash: {{ status.last_error }}</li>{% endif %}
+    {% if status.last_error %}<li>{{ tr('Last crash:', 'קריסה אחרונה:') }} {{ status.last_error }}</li>{% endif %}
   </ul>
 </div>
 {% endif %}
@@ -45,31 +54,31 @@
 <!-- headline numbers -->
 <section class="lx-hero">
   <div class="lx-main">
-    <div class="lx-k">Total profit</div>
+    <div class="lx-k">{{ tr('Total profit', 'רווח כולל') }}</div>
     <div class="lx-big {{ sign(stats.pnl) }}">{{ money(stats.pnl) if stats.pnl else '$0.00' }}</div>
     <div class="lx-sub">
-      {% if stats.closed %}{{ stats.closed }} finished trade{{ 's' if stats.closed != 1 }} · {{ stats.wins }} won{% if stats.ret is not none %} · {{ stats.ret | pct(0) }} on ${{ stats.spent | num(2) }}{% endif %}
-      {% else %}No finished trades yet. Panic sales come a few times a month.{% endif %}
+      {% if stats.closed %}{% if he %}{{ stats.closed }} עסקאות שנסגרו · {{ stats.wins }} ברווח{% else %}{{ stats.closed }} finished trade{{ 's' if stats.closed != 1 }} · {{ stats.wins }} won{% endif %}{% if stats.ret is not none %} · {{ stats.ret | pct(0) }} {{ tr('on', 'על') }} ${{ stats.spent | num(2) }}{% endif %}
+      {% else %}{{ tr('No finished trades yet. Panic sales come a few times a month.', 'עוד אין עסקאות שנסגרו. מכירות בהלה קורות כמה פעמים בחודש.') }}{% endif %}
     </div>
   </div>
   <div class="lx-tiles">
     <div class="lx-tile">
-      <div class="lx-k">Today</div>
+      <div class="lx-k">{{ tr('Today', 'היום') }}</div>
       <div class="lx-v {{ sign(status.today_pnl) }}">{{ money(status.today_pnl) if status.today_pnl else '$0.00' }}</div>
-      <div class="lx-s">loss limit ${{ (control.daily_loss_limit_usd or 0) | num(0) }}</div>
+      <div class="lx-s">{{ tr('loss limit', 'מגבלת הפסד') }} ${{ (control.daily_loss_limit_usd or 0) | num(0) }}</div>
     </div>
     <div class="lx-tile">
-      <div class="lx-k">Budget in use</div>
+      <div class="lx-k">{{ tr('Budget in use', 'תקציב בשימוש') }}</div>
       <div class="lx-v">${{ used | num(2) }}<span class="lx-of"> / ${{ budget | num(0) }}</span></div>
-      <div class="lx-meter" role="img" aria-label="${{ used | num(2) }} of ${{ budget | num(0) }} in use">
+      <div class="lx-meter" role="img" aria-label="${{ used | num(2) }} / ${{ budget | num(0) }}">
         <span class="m-ord" style="width: {{ [100 * (status.resting_buy_usd or 0) / budget, 100] | min if budget else 0 }}%"></span><span class="m-pos" style="width: {{ [100 * (status.positions_cost or 0) / budget, 100] | min if budget else 0 }}%"></span>
       </div>
-      <div class="lx-s lx-legend"><span><i class="sw m-ord"></i>orders ${{ (status.resting_buy_usd or 0) | num(2) }}</span><span><i class="sw m-pos"></i>shares ${{ (status.positions_cost or 0) | num(2) }}</span></div>
+      <div class="lx-s lx-legend"><span><i class="sw m-ord"></i>{{ tr('orders', 'פקודות') }} ${{ (status.resting_buy_usd or 0) | num(2) }}</span><span><i class="sw m-pos"></i>{{ tr('shares', 'מניות') }} ${{ (status.positions_cost or 0) | num(2) }}</span></div>
     </div>
     <div class="lx-tile">
-      <div class="lx-k">Holding</div>
+      <div class="lx-k">{{ tr('Holding', 'מחזיקים') }}</div>
       <div class="lx-v">{{ stats.open }}</div>
-      <div class="lx-s">position{{ 's' if stats.open != 1 }} waiting to sell</div>
+      <div class="lx-s">{% if he %}פוזיציות שמחכות למכירה{% else %}position{{ 's' if stats.open != 1 }} waiting to sell{% endif %}</div>
     </div>
   </div>
 </section>
@@ -77,28 +86,28 @@
 <!-- money progress -->
 <section class="card">
   <div class="lx-cardhead">
-    <h2>Money progress</h2>
-    <span class="muted small">Profit of finished trades, added up</span>
+    <h2>{{ tr('Money progress', 'התקדמות הכסף') }}</h2>
+    <span class="muted small">{{ tr('Profit of finished trades, added up', 'סכום הרווח מעסקאות שנסגרו') }}</span>
   </div>
   <div class="lx-chart" dir="ltr">
-    <canvas id="pnl" role="img" aria-label="Cumulative real profit in dollars since going live; the trades table below has the same figures"></canvas>
-    {% if not stats.closed %}<div class="lx-chart-empty">The line starts moving with the first finished trade</div>{% endif %}
+    <canvas id="pnl" role="img" aria-label="{{ tr('Cumulative real profit in dollars since going live; the trades table below has the same figures', 'רווח אמיתי מצטבר בדולרים מאז שעלה לאוויר; אותם נתונים בטבלת העסקאות למטה') }}"></canvas>
+    {% if not stats.closed %}<div class="lx-chart-empty">{{ tr('The line starts moving with the first finished trade', 'הקו יתחיל לזוז עם העסקה הראשונה שתיסגר') }}</div>{% endif %}
   </div>
 </section>
 
 <!-- open orders -->
 <section class="card">
   <div class="lx-cardhead">
-    <h2>Open orders{% if n_orders %} <span class="lx-count">{{ n_orders }}</span>{% endif %}</h2>
-    {% if n_orders %}<span class="muted small">${{ (status.resting_buy_usd or 0) | num(2) }} waiting in buy orders</span>{% endif %}
+    <h2>{{ tr('Open orders', 'פקודות פתוחות') }}{% if n_orders %} <span class="lx-count">{{ n_orders }}</span>{% endif %}</h2>
+    {% if n_orders %}<span class="muted small">${{ (status.resting_buy_usd or 0) | num(2) }} {{ tr('waiting in buy orders', 'ממתינים בפקודות קנייה') }}</span>{% endif %}
   </div>
 
   {% if mode == 'observe' %}
-    <p class="small muted">Watching only: these are the orders it <b>would</b> place now ({{ plan | length }}).</p>
+    <p class="small muted">{{ tr('Watching only: these are the orders it would place now', 'צפייה בלבד: אלה הפקודות שהיה מציב עכשיו') }} ({{ plan | length }}).</p>
     {% if plan %}
     <div class="table-wrap"><table>
-      <thead><tr><th>Kickoff</th><th>Game</th><th>Buy</th><th class="n">Price</th><th class="n">Shares</th><th class="n">Cost</th></tr></thead>
-      <tbody>{% for o in plan %}<tr><td class="t">{{ o.kickoff | when('%H:%M') }}</td><td>{{ o.home }} vs {{ o.away }}</td><td><span class="chip">{{ o.token }}</span></td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.q | num(0) }}</td><td class="n">${{ o.usd | num(2) }}</td></tr>{% endfor %}</tbody>
+      <thead><tr><th>{{ tr('Kickoff', 'פתיחה') }}</th><th>{{ tr('Game', 'משחק') }}</th><th>{{ tr('Buy', 'קנייה') }}</th><th class="n">{{ tr('Price', 'מחיר') }}</th><th class="n">{{ tr('Shares', 'מניות') }}</th><th class="n">{{ tr('Cost', 'עלות') }}</th></tr></thead>
+      <tbody>{% for o in plan %}<tr><td class="t">{{ o.kickoff | when('%H:%M') }}</td><td>{{ o.home }} {{ tr('vs', 'נגד') }} {{ o.away }}</td><td><span class="chip">{{ o.token }}</span></td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.q | num(0) }}</td><td class="n">${{ o.usd | num(2) }}</td></tr>{% endfor %}</tbody>
     </table></div>
     {% endif %}
   {% elif book %}
@@ -107,8 +116,8 @@
       <article class="lx-game">
         <header>
           <div>
-            <div class="lx-gname">{{ g.home }} vs {{ g.away }}</div>
-            <div class="lx-gmeta">Kickoff {{ g.kick_ts | ts_when('%H:%M') }} · <span data-until="{{ g.kick_ts }}" data-fmt="long">{{ g.kick_ts | ts_when('%a %d %b') }}</span></div>
+            <div class="lx-gname">{{ g.home }} {{ tr('vs', 'נגד') }} {{ g.away }}</div>
+            <div class="lx-gmeta">{{ tr('Kickoff', 'פתיחה') }} {{ g.kick_ts | ts_when('%H:%M') }} · <span data-until="{{ g.kick_ts }}" data-fmt="long">{{ g.kick_ts | ts_when('%a %d %b') }}</span></div>
           </div>
           {% if g.usd %}<div class="lx-gusd">${{ g.usd | num(2) }}</div>{% endif %}
         </header>
@@ -116,88 +125,100 @@
         {% for o in g.orders %}
           <li class="lx-order">
             <div class="lx-what">
-              <span class="lx-side {{ 'buy' if o.buy else 'sell' }}">{{ 'Buy' if o.buy else 'Sell' }}</span>
+              <span class="lx-side {{ 'buy' if o.buy else 'sell' }}">{{ tr('Buy', 'קנייה') if o.buy else tr('Sell', 'מכירה') }}</span>
               <span class="lx-token">{{ o.token }}</span>
             </div>
-            <div class="lx-terms"><b>{{ o.left | num(0) }}</b> shares at <b>{{ cents(o.price) }}</b>{% if o.buy %} <span class="muted">= ${{ o.usd | num(2) }}</span>{% endif %}{% if o.matched %} <span class="muted">· {{ o.matched | num(0) }} filled</span>{% endif %}</div>
+            <div class="lx-terms"><b>{{ o.left | num(0) }}</b> {{ tr('shares at', 'מניות ב-') }} <b>{{ cents(o.price) }}</b>{% if o.buy %} <span class="muted">= ${{ o.usd | num(2) }}</span>{% endif %}{% if o.matched %} <span class="muted">· {{ o.matched | num(0) }} {{ tr('filled', 'מולאו') }}</span>{% endif %}</div>
             <div class="lx-when">
               {% if o.buy and o.expires_ts %}
-                <div class="lx-timer"><span class="muted">cancels in</span> <b data-until="{{ o.expires_ts - 60 }}">{{ (o.expires_ts - 60) | ts_when('%H:%M') }}</b></div>
+                <div class="lx-timer"><span class="muted">{{ tr('cancels in', 'מתבטלת בעוד') }}</span> <b data-until="{{ o.expires_ts - 60 }}">{{ (o.expires_ts - 60) | ts_when('%H:%M') }}</b></div>
                 <div class="lx-bar"><span data-from="{{ o.expires_ts - 960 }}" data-to="{{ o.expires_ts - 60 }}"></span></div>
               {% elif o.buy %}
-                <div class="lx-timer muted">until filled</div>
+                <div class="lx-timer muted">{{ tr('until filled', 'עד שתתמלא') }}</div>
               {% else %}
-                <div class="lx-timer"><span class="muted">until sold · rest sold</span> <b>{{ (g.kick_ts - 300) | ts_when('%H:%M') }}</b></div>
+                <div class="lx-timer"><span class="muted">{{ tr('until sold · rest sold', 'עד שתימכר · השאר נמכר ב-') }}</span> <b>{{ (g.kick_ts - 300) | ts_when('%H:%M') }}</b></div>
               {% endif %}
             </div>
           </li>
         {% endfor %}
         </ul>
-        <footer class="lx-gfoot">A fresh buy order goes up about every 15 minutes until <b>{{ g.stop_ts | ts_when('%H:%M') }}</b> (14 min before kickoff), then stop for this game.</footer>
+        <footer class="lx-gfoot">{% if he %}פקודת קנייה חדשה עולה בערך כל 15 דקות עד <b>{{ g.stop_ts | ts_when('%H:%M') }}</b> (14 דקות לפני הפתיחה), ואז הקניות במשחק הזה נעצרות.{% else %}A fresh buy order goes up about every 15 minutes until <b>{{ g.stop_ts | ts_when('%H:%M') }}</b> (14 min before kickoff), then buying stops for this game.{% endif %}</footer>
       </article>
     {% endfor %}
     </div>
   {% else %}
     <div class="lx-empty">
-      <b>No open orders right now.</b>
+      <b>{{ tr('No open orders right now.', 'אין פקודות פתוחות כרגע.') }}</b>
       {% if upcoming %}
-      <span class="muted">Coming up next. From 3 h before kickoff the bot can buy, but only when a game's prices leave room for a deep bid that's still below Winner's fair odds, so many games get no orders at all.</span>
+      <span class="muted">{{ tr("Coming up next. From 3 h before kickoff the bot can buy, but only when a game's prices leave room for a deep bid that's still below Winner's fair odds, so many games get no orders at all.", 'המשחקים הבאים. משלוש שעות לפני הפתיחה הבוט יכול לקנות, אבל רק כשהמחירים במשחק משאירים מקום להצעה עמוקה שעדיין מתחת לסיכוי ההוגן לפי Winner, אז הרבה משחקים לא מקבלים פקודות בכלל.') }}</span>
       <ul class="lx-next">
         {% for u in upcoming %}
-        <li><span class="lx-ntime">{% if u.start_ts <= now_ts + 60 %}watching{% else %}from {{ u.start_ts | ts_when('%H:%M') }}{% endif %}</span><span>{{ u.home }} vs {{ u.away }}</span><span class="muted">kickoff {{ u.kick_ts | ts_when('%a %H:%M') }}</span></li>
+        <li><span class="lx-ntime">{% if u.start_ts <= now_ts + 60 %}{{ tr('watching', 'במעקב') }}{% else %}{{ tr('from', 'מ-') }} {{ u.start_ts | ts_when('%H:%M') }}{% endif %}</span><span>{{ u.home }} {{ tr('vs', 'נגד') }} {{ u.away }}</span><span class="muted">{{ tr('kickoff', 'פתיחה') }} {{ u.kick_ts | ts_when('%a %H:%M') }}</span></li>
         {% endfor %}
       </ul>
-      {% else %}<span class="muted">No matched games in the next 12 hours.</span>{% endif %}
+      {% else %}<span class="muted">{{ tr('No matched games in the next 12 hours.', 'אין משחקים מותאמים ב-12 השעות הקרובות.') }}</span>{% endif %}
     </div>
   {% endif %}
 
   <!-- life of an order, relative to kickoff -->
-  <div class="lx-life" aria-label="When orders are placed and cancelled">
-    <div class="lx-life-title">When orders are placed and cancelled</div>
+  <div class="lx-life" aria-label="{{ tr('When orders are placed and cancelled', 'מתי פקודות נפתחות ומתבטלות') }}">
+    <div class="lx-life-title">{{ tr('When orders are placed and cancelled', 'מתי פקודות נפתחות ומתבטלות') }}</div>
     <ol class="lx-track">
-      <li style="left: 0%"><b>3 h before kickoff</b><span>first buy orders</span></li>
-      <li style="left: 29%"><b>every 15 min or so</b><span>each buy expires and a new one replaces it</span></li>
-      <li style="left: 58%"><b>14 min before</b><span>last buys cancel</span></li>
-      <li style="left: 80%"><b>5 min before</b><span>sell what's left</span></li>
-      <li style="left: 100%" class="ko"><b>Kickoff</b><span>leftovers wait for the result</span></li>
+      <li style="inset-inline-start: 0%"><b>{{ tr('3 h before kickoff', '3 שעות לפני הפתיחה') }}</b><span>{{ tr('first buy orders', 'פקודות קנייה ראשונות') }}</span></li>
+      <li style="inset-inline-start: 29%"><b>{{ tr('every 15 min or so', 'בערך כל 15 דקות') }}</b><span>{{ tr('each buy expires and a new one replaces it', 'כל קנייה פגה ואחרת מחליפה אותה') }}</span></li>
+      <li style="inset-inline-start: 58%"><b>{{ tr('14 min before', '14 דקות לפני') }}</b><span>{{ tr('last buys cancel', 'הקניות האחרונות מתבטלות') }}</span></li>
+      <li style="inset-inline-start: 80%"><b>{{ tr('5 min before', '5 דקות לפני') }}</b><span>{{ tr("sell what's left", 'מוכרים את מה שנשאר') }}</span></li>
+      <li style="inset-inline-start: 100%" class="ko"><b>{{ tr('Kickoff', 'פתיחה') }}</b><span>{{ tr('leftovers wait for the result', 'מה שנשאר מחכה לתוצאה') }}</span></li>
     </ol>
   </div>
 </section>
 
 <!-- trades -->
 <section class="card">
-  <div class="lx-cardhead"><h2>Trades</h2>{% if rows %}<span class="muted small">Israel time</span>{% endif %}</div>
+  <div class="lx-cardhead"><h2>{{ tr('Trades', 'עסקאות') }}</h2>{% if rows %}<span class="muted small">{{ tr('Israel time', 'שעון ישראל') }}</span>{% endif %}</div>
   {% if rows %}
   <div class="table-wrap sw-wrap"><table class="trades">
-    <thead><tr><th>Bought</th><th>Game</th><th>Shares</th><th class="n">Paid</th><th class="n">Sold</th><th class="n">Profit</th></tr></thead>
+    <thead><tr><th>{{ tr('Bought', 'נקנה') }}</th><th>{{ tr('Game', 'משחק') }}</th><th>{{ tr('Shares', 'מניות') }}</th><th class="n">{{ tr('Paid', 'שולם') }}</th><th class="n">{{ tr('Sold', 'נמכר') }}</th><th class="n">{{ tr('Profit', 'רווח') }}</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
-        <td data-l="Bought"><span class="big">{{ r.bought | when('%H:%M') }}</span><span class="sub">{{ r.bought | when('%a %d %b') }}</span></td>
-        <td class="game" data-l="Game"><span class="big">{{ r.home }} vs {{ r.away }}</span><span class="sub"><span class="chip">{{ r.token }}</span> · kickoff {{ r.kickoff | when('%H:%M') }}</span></td>
-        <td data-l="Shares"><span class="big">{{ r.q | num(0) }}</span><span class="sub">${{ r.cost | num(2) }}</span></td>
-        <td class="n" data-l="Paid"><span class="big">{{ cents(r.avg) }}</span></td>
-        <td class="n" data-l="Sold">
-          {% if r.status == 'open' %}<span class="badge b-open">Selling</span><span class="sub">at {{ cents(r.T) }}{% if r.sold %} · {{ r.sold | num(0) }} sold{% endif %}</span>
-          {% elif r.status == 'held' %}<span class="badge b-wait">Waiting for result</span><span class="sub">{{ r.held | num(0) }} shares</span>
-          {% elif r.status == 'void' %}<span class="badge b-void">Void</span><span class="sub">{{ r.how }}</span>
+        <td data-l="{{ tr('Bought', 'נקנה') }}"><span class="big">{{ r.bought | when('%H:%M') }}</span><span class="sub">{{ r.bought | when('%a %d %b') }}</span></td>
+        <td class="game" data-l="{{ tr('Game', 'משחק') }}"><span class="big">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}</span><span class="sub"><span class="chip">{{ r.token }}</span> · {{ tr('kickoff', 'פתיחה') }} {{ r.kickoff | when('%H:%M') }}</span></td>
+        <td data-l="{{ tr('Shares', 'מניות') }}"><span class="big">{{ r.q | num(0) }}</span><span class="sub">${{ r.cost | num(2) }}</span></td>
+        <td class="n" data-l="{{ tr('Paid', 'שולם') }}"><span class="big">{{ cents(r.avg) }}</span></td>
+        <td class="n" data-l="{{ tr('Sold', 'נמכר') }}">
+          {% if r.status == 'open' %}<span class="badge b-open">{{ tr('Selling', 'במכירה') }}</span><span class="sub">{{ tr('at', 'ב-') }} {{ cents(r.T) }}{% if r.sold %} · {{ r.sold | num(0) }} {{ tr('sold', 'נמכרו') }}{% endif %}</span>
+          {% elif r.status == 'held' %}<span class="badge b-wait">{{ tr('Waiting for result', 'מחכה לתוצאה') }}</span><span class="sub">{{ r.held | num(0) }} {{ tr('shares', 'מניות') }}</span>
+          {% elif r.status == 'void' %}<span class="badge b-void">{{ tr('Void', 'בוטל') }}</span><span class="sub">{{ r.how }}</span>
           {% else %}<span class="big">{{ cents(r.sold_avg) if r.sold_avg is not none else '–' }}</span>
-            <span class="sub">{% if r.status == 'settled' %}result{% if r.note %} · {{ r.note }}{% endif %}{% elif r.how == 'liquidated' %}before kickoff{% else %}at target{% endif %}</span>
+            <span class="sub">{% if r.status == 'settled' %}{{ tr('result', 'תוצאה') }}{% if r.note %} · {{ r.note }}{% endif %}{% elif r.how == 'liquidated' %}{{ tr('before kickoff', 'לפני הפתיחה') }}{% else %}{{ tr('at target', 'ביעד') }}{% endif %}</span>
           {% endif %}
         </td>
-        <td class="n" data-l="Profit">{% if r.pnl is not none %}<span class="big {{ sign(r.pnl) }}">{{ money(r.pnl) }}</span><span class="sub {{ sign(r.ret) }}">{{ r.ret | pct(0) }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+        <td class="n" data-l="{{ tr('Profit', 'רווח') }}">{% if r.pnl is not none %}<span class="big {{ sign(r.pnl) }}">{{ money(r.pnl) }}</span><span class="sub {{ sign(r.ret) }}">{{ r.ret | pct(0) }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table></div>
   {% else %}
-  <p class="empty">No real trades yet. A trade happens when someone panic-sells into one of our orders.</p>
+  <p class="empty">{{ tr('No real trades yet. A trade happens when someone panic-sells into one of our orders.', 'עוד אין עסקאות אמיתיות. עסקה קורית כשמישהו מוכר בבהלה לתוך אחת הפקודות שלנו.') }}</p>
   {% endif %}
 </section>
 
 <section class="card">
   <details class="more">
-    <summary>How it works</summary>
+    <summary>{{ tr('How it works', 'איך זה עובד') }}</summary>
+{% if he %}
+    <ul class="small">
+      <li><b>אותו כלל כמו בסימולציה:</b> כל דקה הבוט מעתיק לפולימרקט את מחירי הקנייה העמוקים של תופס הפאניקה המדומה,
+        בגודל שמתאים לתקציב (${{ budget | num(0) }}, {{ (control.shares_per_order or 0) | num(0) }} מניות לפקודה, קודם
+        המשחקים הקרובים ומניות ה"לא מנצחת").</li>
+      <li><b>רק הפקודות שלו:</b> בחשבון יש גם הימורים פרטיים של הבעלים. הבוט נוגע רק בפקודות שהוא עצמו הציב.</li>
+      <li><b>קניות פגות לבד:</b> כל פקודת קנייה מסתיימת תוך 15 דקות, כך שאם הבוט נעצר, לא נשאר כלום בספר הפקודות.</li>
+      <li><b>מכירה:</b> אחרי קנייה המניות מוצעות במחיר שהיה לפני הבהלה. מה שנשאר 5 דקות לפני הפתיחה נמכר, אף פעם לא מתחת
+        למחיר האמצע פחות 5 סנט; מה שלא נמכר מחכה לתוצאה.</li>
+      <li><b>בטיחות:</b> הפסד של ${{ (control.daily_loss_limit_usd or 0) | num(0) }} ביום מעביר אותו ל"מכירה בלבד".</li>
+    </ul>
+    {% else %}
     <ul class="small">
       <li><b>Same rule as the simulation:</b> every minute the bot copies the simulated Panic catcher's deep buy prices to
         Polymarket, sized for the budget (${{ budget | num(0) }}, {{ (control.shares_per_order or 0) | num(0) }} shares per
@@ -208,6 +229,7 @@
         before kickoff is sold, never below the middle price minus 5¢; anything unsold waits for the result.</li>
       <li><b>Safety:</b> losing ${{ (control.daily_loss_limit_usd or 0) | num(0) }} in a day switches it to "selling only".</li>
     </ul>
+    {% endif %}
   </details>
 </section>
 {% endblock %}
@@ -224,16 +246,16 @@
     document.querySelectorAll('[data-until]').forEach(el => {
       const s = Math.round(+el.dataset.until - now);
       if (el.dataset.fmt === 'long') {
-        if (s <= 0) { el.textContent = 'started'; return; }
+        if (s <= 0) { el.textContent = {{ tr('started', 'התחיל') | tojson }}; return; }
         const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-        el.textContent = 'in ' + (h ? `${h}h ${m}m` : `${m} min`);
+        el.textContent = {{ tr('in ', 'בעוד ') | tojson }} + (h ? `${h}{{ tr('h', ' ש׳') }} ${m}{{ tr('m', ' ד׳') }}` : `${m} {{ tr('min', 'דק׳') }}`);
       } else {
-        el.textContent = s <= 0 ? 'now' : `${Math.floor(s / 60)}:${pad(s % 60)}`;
+        el.textContent = s <= 0 ? {{ tr('now', 'עכשיו') | tojson }} : `${Math.floor(s / 60)}:${pad(s % 60)}`;
       }
     });
     document.querySelectorAll('[data-ago]').forEach(el => {
       const s = Math.max(0, Math.round(now - +el.dataset.ago));
-      el.textContent = s < 90 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+      el.textContent = s < 90 ? {{ tr('`${s} s ago`', '`לפני ${s} שניות`') | safe }} : {{ tr('`${Math.round(s / 60)} min ago`', '`לפני ${Math.round(s / 60)} דק׳`') | safe }};
     });
     document.querySelectorAll('.lx-bar span').forEach(el => {
       const a = +el.dataset.from, b = +el.dataset.to;
@@ -272,8 +294,8 @@
         interaction: { mode: 'nearest', axis: 'x', intersect: false },
         plugins: { legend: { display: false },
           tooltip: { displayColors: false, padding: 10, callbacks: {
-            title: items => new Date(items[0].raw.x).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }),
-            label: c => [c.raw.label, ...(c.raw.d !== undefined ? ['Trade ' + fmt(c.raw.d)] : []), 'Total ' + fmt(c.raw.y)] } } },
+            title: items => new Date(items[0].raw.x).toLocaleString({{ tr('en-GB', 'he-IL') | tojson }}, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }),
+            label: c => [c.raw.label, ...(c.raw.d !== undefined ? [{{ tr('Trade ', 'עסקה ') | tojson }} + fmt(c.raw.d)] : []), {{ tr('Total ', 'סה״כ ') | tojson }} + fmt(c.raw.y)] } } },
         scales: {
           x: { type: 'time', time: { displayFormats: { minute: 'HH:mm', hour: 'HH:mm', day: 'd MMM', week: 'd MMM', month: 'MMM yyyy' } },
                grid: { display: false }, border: { color: grid },

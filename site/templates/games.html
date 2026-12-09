@@ -5,34 +5,33 @@
 <div class="intro">
   <div>
     <h1>{{ t.games }}</h1>
-    <p>Every open Winner game that is also listed on Polymarket, with Winner's odds and the value model's probabilities
-      and expected values (EV at Winner's odds). Outcomes marked in blue are the model's picks (it picks at EV above −3%, so a pick can still show a negative EV). Click a game for its full
-      history.</p>
+    <p>{{ tr("Every open Winner game that is also listed on Polymarket, with Winner's odds and the value model's probabilities and expected values (EV at Winner's odds). Outcomes marked in blue are the model's picks (it picks at EV above −3%, so a pick can still show a negative EV). Click a game for its full history.",
+             'כל משחק פתוח ב-Winner שמופיע גם בפולימרקט, עם היחסים של Winner וההסתברויות ותוחלת הרווח של מודל הערך (EV לפי יחסי Winner). תוצאות שמסומנות בכחול הן הבחירות של המודל (הוא בוחר כשה-EV מעל −3%, אז בחירה יכולה עדיין להראות EV שלילי). לחצו על משחק כדי לראות את כל ההיסטוריה שלו.') }}</p>
   </div>
-  <span class="muted small">{{ total }} games · {{ picked }} with a pick</span>
+  <span class="muted small">{{ total }} {{ tr('games', 'משחקים') }} · {{ picked }} {{ tr('with a pick', 'עם בחירה') }}</span>
 </div>
 
 <section class="card">
   <form class="filters" method="get">
     {% if hl %}<input type="hidden" name="lang" value="he">{% endif %}
     <select name="league" onchange="this.form.submit()">
-      <option value="">All leagues</option>
+      <option value="">{{ tr('All leagues', 'כל הליגות') }}</option>
       {% for key, name in leagues %}<option value="{{ key }}" {{ 'selected' if key == league }}>{{ name }}</option>{% endfor %}
     </select>
-    <input type="search" name="q" value="{{ q }}" placeholder="Team or game ID">
-    <button class="btn" type="submit">Search</button>
-    {% if league or q %}<a class="btn" href="{{ url_for('games', lang=hl) }}">Clear</a>{% endif %}
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ tr('Team or game ID', 'קבוצה או מזהה משחק') }}">
+    <button class="btn" type="submit">{{ tr('Search', 'חיפוש') }}</button>
+    {% if league or q %}<a class="btn" href="{{ url_for('games', lang=hl) }}">{{ tr('Clear', 'ניקוי') }}</a>{% endif %}
   </form>
 
   {% if rows %}
   <div class="table-wrap"><table>
     <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th>
-      <th class="n">Odds 1 · X · 2</th><th class="n hide-sm">{{ t.p }} 1 · X · 2</th><th class="n">{{ t.ev }} 1 · X · 2</th></tr></thead>
+      <th class="n">{{ tr('Odds', 'יחסים') }} 1 · X · 2</th><th class="n hide-sm">{{ t.p }} 1 · X · 2</th><th class="n">{{ t.ev }} 1 · X · 2</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
         <td class="t">{{ r.kickoff | when }}</td>
-        <td class="match"><a href="{{ url_for('game', game_id=r.id, lang=hl) }}">{{ r.home }} vs {{ r.away }}</a><span class="muted">{{ r.league }}</span></td>
+        <td class="match"><a href="{{ url_for('game', game_id=r.id, lang=hl) }}">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}</a><span class="muted">{{ r.league }}</span></td>
         <td><div class="cell3">{% for o in r.odds %}<span>{{ o | num }}</span>{% endfor %}</div></td>
         <td class="hide-sm"><div class="cell3">{% for p in r.prob %}<span>{{ (p * 100) | pct(0, False) if p is not none else '–' }}</span>{% endfor %}</div></td>
         <td><div class="cell3">{% for e in r.ev %}<span class="{{ 'hit' if r.picked[loop.index0] }}">{{ (e * 100) | pct(0) if e is not none else '–' }}</span>{% endfor %}</div></td>
@@ -42,11 +41,11 @@
   </table></div>
   {% if pages > 1 %}
   <div class="pager">
-    {% if page_no > 1 %}<a class="btn" href="{{ url(page=page_no - 1) }}">←</a>{% endif %}
+    {% if page_no > 1 %}<a class="btn" href="{{ url(page=page_no - 1) }}">{{ tr('←', '→') }}</a>{% endif %}
     <span class="muted small">{{ page_no }} / {{ pages }}</span>
-    {% if page_no < pages %}<a class="btn" href="{{ url(page=page_no + 1) }}">→</a>{% endif %}
+    {% if page_no < pages %}<a class="btn" href="{{ url(page=page_no + 1) }}">{{ tr('→', '←') }}</a>{% endif %}
   </div>
   {% endif %}
-  {% else %}<p class="empty">No games match.</p>{% endif %}
+  {% else %}<p class="empty">{{ tr('No games match.', 'אין משחקים מתאימים.') }}</p>{% endif %}
 </section>
 {% endblock %}

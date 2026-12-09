@@ -6,21 +6,21 @@
 {% block twitter_card %}{{ 'summary_large_image' if g else 'summary' }}{% endblock %}
 {% block jsonld %}{% if jsonld %}<script type="application/ld+json">{{ jsonld | tojson }}</script>{% endif %}{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('games', lang=hl) }}">← {{ t.games }}</a></p>
+<p><a href="{{ url_for('games', lang=hl) }}">{{ tr('←', '→') }} {{ t.games }}</a></p>
 {% if not g %}
-  <div class="card"><p class="empty">Game {{ game_id }} is not open any more (games leave this list at kickoff).</p></div>
+  <div class="card"><p class="empty">{{ tr('Game ' ~ game_id ~ ' is not open any more (games leave this list at kickoff).', 'המשחק ' ~ game_id ~ ' כבר לא פתוח (משחקים יורדים מהרשימה בשריקת הפתיחה).') }}</p></div>
 {% else %}
 <div class="intro">
   <div>
-    <h1>{{ g.home }} vs {{ g.away }}</h1>
-    <p>{{ g.league }} · {{ t.kickoff }} {{ g.kickoff | when('%a %d %b %Y, %H:%M') }} · <span class="muted">ID {{ g.id }}</span></p>
+    <h1>{{ g.home }} {{ tr('vs', 'נגד') }} {{ g.away }}</h1>
+    <p>{{ g.league }} · {{ t.kickoff }} {{ g.kickoff | when('%a %d %b %Y, %H:%M') }} · <span class="muted">{{ tr('ID', 'מזהה') }} {{ g.id }}</span></p>
   </div>
 </div>
 <section class="card">
-  <h2>Every prediction run ({{ g.history | length }})</h2>
-  <p class="muted small">Winner's odds and the value model's probability and EV at each 3-hourly run, newest first.</p>
+  <h2>{{ tr('Every prediction run', 'כל הרצות התחזית') }} ({{ g.history | length }})</h2>
+  <p class="muted small">{{ tr("Winner's odds and the value model's probability and EV at each 3-hourly run, newest first.", 'היחסים של Winner וההסתברות וה-EV של מודל הערך בכל הרצה (כל 3 שעות), מהחדשה לישנה.') }}</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Run</th><th class="n">Odds 1 · X · 2</th><th class="n">{{ t.p }} 1 · X · 2</th><th class="n">{{ t.ev }} 1 · X · 2</th></tr></thead>
+    <thead><tr><th>{{ tr('Run', 'הרצה') }}</th><th class="n">{{ tr('Odds', 'יחסים') }} 1 · X · 2</th><th class="n">{{ t.p }} 1 · X · 2</th><th class="n">{{ t.ev }} 1 · X · 2</th></tr></thead>
     <tbody>
     {% for h in g.history %}
       {% set flagged = h.flagged_sides or [] %}

@@ -18,27 +18,27 @@ load()   # load before serving: a cold start then answers with real data instead
 # Model order fixes each model's chart colour (series-1..4); never reorder an existing model.
 MODELS = {
     'value_v1': dict(
-        label='Value model', picks='profitable_games',
+        label='Value model', label_he='מודל ערך', picks='profitable_games',
         description="Corrects Winner's favourite–longshot bias and price rounding, and predicts where Winner's odds "
                     "will move before kickoff.",
         description_he="מתקן את ההטיה של Winner לטובת אנדרדוגים ואת עיגול היחסים, וחוזה לאן יזוזו היחסים עד תחילת המשחק."),
     'slack_v1': dict(
-        label='Slack model', picks='slack_picks',
+        label='Slack model', label_he='מודל עיגול', picks='slack_picks',
         description="Backs short favourites (odds ≤ 1.45) in Winner's lowest-margin leagues when the price was "
                     "rounded in the bettor's favour.",
         description_he="מהמר על פייבוריטים ביחס של עד 1.45 בליגות עם העמלה הנמוכה ב-Winner, כשהיחס עוגל לטובת המהמר."),
     'oddsflow_v1': dict(
-        label='Oddsflow model', picks='oddsflow_picks',
+        label='Oddsflow model', label_he='מודל זרימת יחסים', picks='oddsflow_picks',
         description="Reads how a match's odds have moved, predicts the closing price and turns it into probabilities "
                     "with a favourite–longshot correction.",
         description_he="קורא איך היחסים של המשחק זזו, חוזה את היחס הסופי והופך אותו להסתברויות עם תיקון הטיית פייבוריט-אנדרדוג."),
     'move_v1': dict(
-        label='Winner-move model', picks=None,
+        label='Winner-move model', label_he='מודל תזוזת Winner', picks=None,
         description="Buys on Polymarket when Winner's probability for an outcome rose by 3+ points in 6 hours and "
                     "Polymarket has not followed (moved ≤ 1 point).",
         description_he="קונה בפולימרקט כשההסתברות של Winner לתוצאה עלתה ב-3 נקודות או יותר ב-6 שעות ופולימרקט עוד לא הגיב (זז נקודה אחת לכל היותר)."),
     'longshot_v1': dict(
-        label='Longshot seller', picks=None,
+        label='Longshot seller', label_he='מוכר אנדרדוגים', picks=None,
         description="Bets against longshots: for every outcome priced 2–10¢ within 12 hours of kickoff it rests a "
                     "limit order to buy the \"No\" share (no fee). Only orders that a real Polymarket trade went "
                     "through count as bets; the rest are cancelled at kickoff. \"Not X\" wins unless X happens.",
@@ -82,6 +82,9 @@ SEO = {
         sweep=('תופס פאניקה: קנייה במכירות פאניקה בפולימרקט',
                'בוט מסחר מדומה שמציב פקודות קנייה עמוקות לפני המשחק ותופס מכירות פאניקה בשווקי הכדורגל של '
                'פולימרקט: כל מילוי, מכירה ורווח.'),
+        live=('בוט AI שמהמר בכסף אמיתי בפולימרקט: תוצאות חיות',
+              'בוט מסחר מבוסס AI שמהמר בכסף אמיתי על כדורגל בפולימרקט: כל פקודה פתוחה, עסקה, רווח והפסד, '
+              'מתעדכן כל דקה.'),
         insider=('עוקב מקורבים: מעתיק ארנקים שרואים ביטולים מראש בפולימרקט',
                  'בוט מסחר מדומה שמעתיק כמה ארנקים בפולימרקט עם רקורד חזק של הימור על תיקו או נגד קבוצה זמן קצר לפני '
                  'שמשחק נדחה או מבוטל: כל העתקה, מחיר ותוצאה.'),
@@ -123,22 +126,30 @@ TEXT = {
 
 @app.before_request
 def one_url_per_page():
-    """Each page has exactly one address. The site is English only (Hebrew was removed on 2026-12-07): any lang=
-    parameter (old Hebrew links included) and empty filters are redirected permanently to the plain address, so search
-    engines see no duplicates ("Alternate page with proper canonical tag" in Search Console).
+    """Each page has exactly one address per language: '/x' (English, the default) and '/x?lang=he' (Hebrew). Variants
+    that only repeat the default (?lang=en, ?lang=hebrew, empty filters) are redirected permanently, so search engines
+    see no duplicates ("Alternate page with proper canonical tag" in Search Console).
     The bare Cloud Run address (*.run.app) is sent to the real domain; requests that come through Cloudflare (CF-Ray
     header) are never redirected, whatever Host they carry, so the domain itself can't loop."""
     if request.host.endswith('.run.app') and 'CF-Ray' not in request.headers and request.path != '/health' \
             and not SITE_URL.endswith('.run.app'):
         return redirect(SITE_URL + request.full_path.rstrip('?'), code=301)
     args = request.args.to_dict()
-    clean = {k: v for k, v in args.items() if v not in ('', None) and k != 'lang'}
+    clean = {k: v for k, v in args.items() if v not in ('', None)}
+    lang = clean.pop('lang', None)
+    if lang in ('he', 'hebrew'):
+        clean['lang'] = 'he'
     if clean != args:
         return redirect(request.path + (f"?{urlencode(clean)}" if clean else ''), code=301)
 
 
 def _lang():
-    return 'en'                          # English only since 2026-12-07 (the Hebrew texts are kept but unused)
+    return 'he' if request.args.get('lang') in ('he', 'hebrew') else 'en'
+
+
+def tr(en, he):
+    """Page text in the current language: {{ tr('English', 'עברית') }} in templates."""
+    return he if _lang() == 'he' else en
 
 
 def _name(hebrew, english, lang, names):
@@ -229,9 +240,9 @@ def dashboard():
     overview, chart = [], []
     for i, key in enumerate(MODELS):
         s = _summary([r for r in paper if r['model'] == key])
-        overview.append(dict(key=key, label=MODELS[key]['label'], slot=i + 1, **s['stats']))
+        overview.append(dict(key=key, label=MODELS[key]['label_he' if lang == 'he' else 'label'], slot=i + 1, **s['stats']))
         points = [dict(x=r['kickoff'].strftime('%Y-%m-%dT%H:%M'), y=round(r['running'], 3)) for r in s['settled'][::-1]]
-        chart.append(dict(key=key, label=MODELS[key]['label'], slot=i + 1, points=points))
+        chart.append(dict(key=key, label=MODELS[key]['label_he' if lang == 'he' else 'label'], slot=i + 1, points=points))
 
     rows = [r for r in paper if r['model'] == model and (min_ev is None or (r['ev'] is not None and r['ev'] >= min_ev))]
     picks_key = MODELS[model]['picks']
@@ -271,7 +282,7 @@ def game(game_id):
     g = get_prediction(game_id) if any(p.get('id') == game_id for p in items) else None   # history: one read
     g = _view(g, lang, names) if g else None
     if g:
-        date = g['kickoff'].strftime('%d %b %Y')
+        date = when(g['kickoff'], '%d %b %Y')
         if lang == 'he':
             seo = (f"{g['home']} נגד {g['away']}: תחזית ויחסים, {date}",
                    f"תחזית AI ל{g['home']} נגד {g['away']} ({g['league']}, {date}): יחסי Winner, הסתברויות ניצחון / "
@@ -449,7 +460,7 @@ def live():
     the 3-hour cache, because it shows a real account."""
     import time as _t
     from db import get_live
-    lang = 'en'
+    lang = _lang()
     if _LIVE_MEMO.get('at', 0) < _t.time() - 30:
         try:
             _LIVE_MEMO.update(data=get_live(), at=_t.time())
@@ -473,12 +484,12 @@ def live():
     rows.sort(key=lambda r: -r['fill_ts'])
     closed = sorted((r for r in rows if r['status'] in ('closed', 'settled')), key=lambda r: r['closed_ts'] or r['fill_ts'])
     # money progress: cumulative profit of finished trades, from the go-live moment to now (Israel time, ms for the chart)
-    run, points = 0.0, [dict(x=LIVE_START * 1000, y=0.0, label='Went live')]
+    run, points = 0.0, [dict(x=LIVE_START * 1000, y=0.0, label=tr('Went live', 'עלה לאוויר'))]
     for r in closed:
         run += r['pnl'] or 0.0
         points.append(dict(x=(r['closed_ts'] or r['fill_ts']) * 1000, y=round(run, 2), d=round(r['pnl'] or 0.0, 2),
-                           label=f"{r['home']} vs {r['away']}: {r['token']}"))
-    points.append(dict(x=now_ts * 1000, y=round(run, 2), label='Now'))
+                           label=f"{r['home']} {tr('vs', 'נגד')} {r['away']}: {r['token']}"))
+    points.append(dict(x=now_ts * 1000, y=round(run, 2), label=tr('Now', 'עכשיו')))
     spent = sum(r['cost'] for r in closed)
     stats = dict(pnl=run, closed=len(closed), spent=spent, ret=100 * run / spent if spent else None,
                  wins=sum(1 for r in closed if (r['pnl'] or 0) > 0),
@@ -555,7 +566,7 @@ def robots():
 
 @app.route('/sitemap.xml')
 def sitemap():
-    """Every public page, including a page per open game (English only)."""
+    """Every public page in English and Hebrew (hreflang pairs), including a page per open game."""
     cache = get_cache()
     if not cache.ready:
         return Response('loading', 503, {'Retry-After': '30'})
@@ -568,7 +579,12 @@ def sitemap():
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for path, mod, freq in pages:
-        out.append(f'<url><loc>{SITE_URL + path}</loc><lastmod>{mod}</lastmod><changefreq>{freq}</changefreq></url>')
+        en, he = SITE_URL + path, SITE_URL + path + '?lang=he'
+        alts = (f'<xhtml:link rel="alternate" hreflang="en" href="{en}"/>'
+                f'<xhtml:link rel="alternate" hreflang="he" href="{he}"/>'
+                f'<xhtml:link rel="alternate" hreflang="x-default" href="{en}"/>')
+        for loc in (en, he):
+            out.append(f'<url><loc>{loc}</loc><lastmod>{mod}</lastmod><changefreq>{freq}</changefreq>{alts}</url>')
     out.append('</urlset>')
     return Response('\n'.join(out), mimetype='application/xml')
 
@@ -587,9 +603,19 @@ def num(x, digits=2, signed=False):
     return f"{x:+.{digits}f}" if signed else f"{x:.{digits}f}"
 
 
+_HE_DAYS = dict(Mon="יום ב׳", Tue="יום ג׳", Wed="יום ד׳", Thu="יום ה׳", Fri="יום ו׳", Sat="שבת", Sun="יום א׳")
+_HE_MONTHS = dict(Jan="ינו׳", Feb="פבר׳", Mar="מרץ", Apr="אפר׳", May="מאי", Jun="יוני", Jul="יולי", Aug="אוג׳",
+                  Sep="ספט׳", Oct="אוק׳", Nov="נוב׳", Dec="דצמ׳")
+
+
 @app.template_filter('when')
 def when(d, fmt='%d %b %H:%M'):
-    return d.strftime(fmt) if d else '–'
+    if not d:
+        return '–'
+    if _lang() != 'he':
+        return d.strftime(fmt)
+    fmt = fmt.replace('%a', '\x01').replace('%b', '\x02')       # Hebrew day and month names
+    return d.strftime(fmt).replace('\x01', _HE_DAYS[d.strftime('%a')]).replace('\x02', _HE_MONTHS[d.strftime('%b')])
 
 
 @app.template_filter('ts_when')
@@ -614,9 +640,11 @@ def helpers():
     def seo_links():
         """Canonical and language URLs of this page: only the path and the language count (filters, sorting and
         paging are views of the same page)."""
-        return dict(canonical=SITE_URL + request.path)
+        en = SITE_URL + request.path
+        he = en + '?lang=he'
+        return dict(canonical=he if _lang() == 'he' else en, en=en, he=he)
     hl = 'he' if _lang() == 'he' else None      # link parameter: English pages carry no lang= at all
-    return dict(url=url, hl=hl, year=datetime.now().year, SEO=SEO, SITE_URL=SITE_URL, seo_links=seo_links, CSS_V=CSS_V)
+    return dict(url=url, hl=hl, year=datetime.now().year, SEO=SEO, SITE_URL=SITE_URL, seo_links=seo_links, CSS_V=CSS_V, tr=tr, he=_lang() == 'he')
 
 
 if __name__ == '__main__':
