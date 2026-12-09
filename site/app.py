@@ -54,50 +54,50 @@ ISRAEL_TZ = ZoneInfo('Asia/Jerusalem')
 # Search-result title and description of each page (the game page builds its own from the teams).
 SEO = {
     'en': dict(
-        dashboard=('AI soccer betting models tested live on Polymarket',
-                   'Five AI models built on Winner (Israel) odds, paper-traded against Polymarket soccer prices: live '
-                   'bets, profit and loss, ROI and closing-line value for every model, updated every 3 hours.'),
-        games=("Today's soccer games: Winner odds and AI predictions",
-               'Every open soccer game on both Winner and Polymarket, with Winner odds, AI win / draw / loss '
-               'probabilities and expected value. Updated every 3 hours.'),
-        sweep=('Panic catcher: buying panic sales on Polymarket soccer',
-               'A live paper-trading bot that rests deep buy orders before kickoff and catches panic sales on '
-               'Polymarket soccer markets: every fill, exit and P&L.'),
-        live=('AI betting bot trading real money on Polymarket: live results',
-              'A live AI trading bot betting real money on Polymarket soccer: every open order, trade, win, loss and '
-              'its profit over time, updated every minute.'),
+        dashboard=('AI Soccer Predictions & Value Bets: Machine Learning Models Live',
+                   'Machine learning soccer betting models finding value bets on Polymarket in real time: five AI '
+                   'models, live profit and ROI, every bet public.'),
+        games=("Today's Soccer Predictions: AI Value Bets, Odds & Win Chances",
+               "AI soccer predictions for today's games: Winner odds, machine learning win / draw / loss "
+               'probabilities and value bets by expected value. Updated every 3 hours.'),
+        sweep=('Polymarket Trading Bot: AI That Buys Panic Sales for Profit',
+               'An automated Polymarket trading bot that catches panic sales in soccer markets in real time and '
+               'sells them back for profit. Every trade tracked live.'),
+        live=('AI Trading Bot With Real Money on Polymarket: Live Profit',
+              'Watch an AI betting bot trade real money on Polymarket soccer in real time: open orders, every trade, '
+              'profit and loss, updated every minute.'),
         insider=('Insider follower: copying wallets that see cancellations coming on Polymarket',
                  'A live paper-trading bot that copies a few Polymarket wallets with a strong record of betting the draw '
                  'or against a team shortly before a game is postponed or cancelled: every copy, price and result.'),
-        about=('How the AI betting models work',
-               'How the site works: Winner odds, Polymarket prices, game matching, the five models and how paper '
-               'bets are placed and settled.')),
+        about=('How Our AI Betting Models Work: Machine Learning & Value Bets',
+               'How the machine learning betting models work: Winner odds data, Polymarket prices, value bet rules, '
+               'expected value, and how every bet and its profit is tracked.')),
     'he': dict(
-        dashboard=('מודלים של AI להימורי כדורגל מול פולימרקט',
-                   'חמישה מודלים של AI שמבוססים על יחסי Winner, במסחר מדומה מול מחירי כדורגל בפולימרקט: הימורים חיים, '
-                   'רווח והפסד, תשואה ו-CLV לכל מודל, מתעדכן כל 3 שעות.'),
-        games=('משחקי הכדורגל של היום: יחסי Winner ותחזיות AI',
-               'כל משחקי הכדורגל הפתוחים ב-Winner ובפולימרקט, עם יחסי Winner, הסתברויות ניצחון / תיקו / הפסד של '
-               'המודל ותוחלת רווח. מתעדכן כל 3 שעות.'),
-        sweep=('תופס פאניקה: קנייה במכירות פאניקה בפולימרקט',
-               'בוט מסחר מדומה שמציב פקודות קנייה עמוקות לפני המשחק ותופס מכירות פאניקה בשווקי הכדורגל של '
-               'פולימרקט: כל מילוי, מכירה ורווח.'),
-        live=('בוט AI שמהמר בכסף אמיתי בפולימרקט: תוצאות חיות',
-              'בוט מסחר מבוסס AI שמהמר בכסף אמיתי על כדורגל בפולימרקט: כל פקודה פתוחה, עסקה, רווח והפסד, '
-              'מתעדכן כל דקה.'),
+        dashboard=('תחזיות כדורגל AI והימורי ערך: מודלים של למידת מכונה',
+                   'מודלים של למידת מכונה להימורי כדורגל שמוצאים הימורי ערך מול יחסי ווינר ופולימרקט בזמן אמת. '
+                   'חמישה מודלים של AI, רווח ותשואה חיים, וכל הימור גלוי. מתעדכן כל 3 שעות.'),
+        games=('תחזיות כדורגל להיום: יחסי ווינר, הימורי ערך ו-AI',
+               'תחזיות AI למשחקי הכדורגל של היום: יחסי ווינר, הסתברויות ניצחון / תיקו / הפסד של למידת מכונה '
+               'והימורי ערך לפי תוחלת רווח. מתעדכן כל 3 שעות.'),
+        sweep=('בוט מסחר בפולימרקט: AI שקונה מכירות פאניקה ברווח',
+               'בוט מסחר אוטומטי בפולימרקט שתופס מכירות פאניקה בשווקי כדורגל בזמן אמת ומוכר אותן חזרה ברווח. '
+               'כל עסקה, תשואה ורווח במעקב חי.'),
+        live=('בוט AI שסוחר בכסף אמיתי בפולימרקט: רווח בזמן אמת',
+              'צפו בבוט הימורים מבוסס AI שסוחר בכסף אמיתי על כדורגל בפולימרקט בזמן אמת: פקודות פתוחות, כל עסקה, '
+              'רווח והפסד, מתעדכן כל דקה.'),
         insider=('עוקב מקורבים: מעתיק ארנקים שרואים ביטולים מראש בפולימרקט',
                  'בוט מסחר מדומה שמעתיק כמה ארנקים בפולימרקט עם רקורד חזק של הימור על תיקו או נגד קבוצה זמן קצר לפני '
                  'שמשחק נדחה או מבוטל: כל העתקה, מחיר ותוצאה.'),
-        about=('איך מודלי ההימורים עובדים',
-               'איך האתר עובד: יחסי Winner, מחירי פולימרקט, התאמת משחקים, חמשת המודלים ואיך הימורים מדומים '
-               'נרשמים ומוכרעים.')),
+        about=('איך מודלי ה-AI עובדים: למידת מכונה והימורי ערך',
+               'איך מודלי ההימורים של למידת מכונה עובדים: נתוני יחסי ווינר, מחירי פולימרקט, כללי הימורי ערך, '
+               'תוחלת רווח, ואיך כל הימור והרווח שלו נמדדים.')),
 }
 
 HEBREW = re.compile('[֐-׿]')
 OUTCOMES = {'Home Win': 0, 'Draw': 1, 'Away Win': 2}
 
 TEXT = {
-    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', live='Real money', news='Insider follower', title='Paper trading on Polymarket',
+    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', live='Real money', news='Insider follower', title='AI soccer predictions and value bets',
                subtitle="Every 3 hours each model scores the open Winner games that are also on Polymarket. When a "
                         "model's probability beats the Polymarket price (taker fee included) by 3%, the outcome is "
                         "bought for 1 unit. Simulation only, no real money is bet.",
@@ -110,7 +110,7 @@ TEXT = {
                clv_help="Closing-line value: the Polymarket price at kickoff vs what the bet cost. Above 0 over many "
                         "bets means the bets beat the market, and it shows long before profit does.",
                win_rate='Win rate', avg_odds='Avg odds', table='Table'),
-    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', live='כסף אמיתי', news='עוקב מקורבים', title='מסחר מדומה בפולימרקט',
+    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', live='כסף אמיתי', news='עוקב מקורבים', title='תחזיות כדורגל AI והימורי ערך',
                subtitle='כל 3 שעות כל מודל מעריך את משחקי Winner הפתוחים שקיימים גם בפולימרקט. כשההסתברות של המודל '
                         'עולה על מחיר פולימרקט (כולל עמלה) ב-3%, התוצאה "נקנית" ביחידה אחת. סימולציה בלבד, ללא כסף אמיתי.',
                compare='השוואת מודלים', model='מודל', bets='הימורים', settled='הוכרעו', won='זכו', pnl='רווח/הפסד',
@@ -284,13 +284,13 @@ def game(game_id):
     if g:
         date = when(g['kickoff'], '%d %b %Y')
         if lang == 'he':
-            seo = (f"{g['home']} נגד {g['away']}: תחזית ויחסים, {date}",
-                   f"תחזית AI ל{g['home']} נגד {g['away']} ({g['league']}, {date}): יחסי Winner, הסתברויות ניצחון / "
-                   f"תיקו / הפסד ותוחלת רווח, מתעדכן כל 3 שעות.")
+            seo = (f"{g['home']} נגד {g['away']}: תחזית AI, יחסים והימור ערך ({date})",
+                   f"תחזית AI ל{g['home']} נגד {g['away']} ({g['league']}, {date}): הסתברויות ניצחון / תיקו / הפסד "
+                   f"של למידת מכונה, יחסי ווינר והימורי ערך, מתעדכן כל 3 שעות.")
         else:
-            seo = (f"{g['home']} vs {g['away']} prediction and odds, {date}",
-                   f"AI prediction for {g['home']} vs {g['away']} ({g['league']}, {date}): Winner odds, model win / "
-                   f"draw / loss probabilities and expected value, updated every 3 hours.")
+            seo = (f"{g['home']} vs {g['away']} Prediction, Odds & Value Bet ({date})",
+                   f"AI prediction for {g['home']} vs {g['away']} ({g['league']}, {date}): machine learning win / draw "
+                   f"/ loss probabilities, Winner odds and value bets, updated every 3 hours.")
         start = g['kickoff'].replace(tzinfo=ISRAEL_TZ).isoformat()
         event = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{g['home']} vs {g['away']}",
                  'sport': 'Soccer', 'startDate': start, 'eventStatus': 'https://schema.org/EventScheduled',

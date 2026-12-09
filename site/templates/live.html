@@ -27,7 +27,7 @@
 
 <div class="lx-head">
   <div>
-    <h1>{{ t.live }}</h1>
+    <h1>{{ tr('Real money AI trading bot', 'בוט מסחר AI בכסף אמיתי') }}</h1>
     <p class="muted">{{ tr('The Panic catcher with a real Polymarket account:', 'תופס הפאניקה עם חשבון פולימרקט אמיתי:') }} {{ tr('budget', 'תקציב') }} ${{ budget | num(0) }}, {{ tr('live since', 'פעיל מאז') }} {{ live_start | when('%d %b %Y') }}.</p>
   </div>
   <div class="lx-pill lx-{{ mode }}{% if stale and mode != 'off' %} lx-stale{% endif %}" title="{{ notes.get(mode, '') }}">

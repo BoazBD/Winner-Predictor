@@ -10,7 +10,7 @@
 {% set he = lang == 'he' %}
 <div class="intro">
   <div>
-    <h1>{{ t.sweep }}</h1>
+    <h1>{{ t.sweep }}: {{ 'בוט מסחר AI בפולימרקט' if he else 'AI trading bot for Polymarket' }}</h1>
     <p>{% if he %}בוט שמציב פקודות קנייה זולות לפני המשחק. כשמישהו מוכר בבהלה והמחיר צונח לרגע, אנחנו קונים בזול, ומוכרים
       דקות אחר כך כשהמחיר חוזר. סימולציה בלבד, ללא כסף אמיתי.
       {% else %}A bot that keeps cheap buy orders waiting before kickoff. When someone sells in a panic and the price drops for
