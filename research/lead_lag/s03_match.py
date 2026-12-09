@@ -1,11 +1,11 @@
-"""Step 3: match Winner games to Polymarket events with the live matcher (lambdas/predict_winner_model/polymarket.py),
+"""Step 3: match Winner games to Polymarket events with the live matcher (lambdas/predict_winner_model/poly_match.py),
 imported read-only. Output data/matches.parquet (one row per matched game with both venues' metadata)."""
 import os, sys, json
 import pandas as pd, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "lambdas", "predict_winner_model")))
-import polymarket as pm  # noqa: E402
+import poly_match as pm  # noqa: E402
 
 D = os.path.join(HERE, "data")
 games = pd.read_parquet(os.path.join(D, "winner_games.parquet"))

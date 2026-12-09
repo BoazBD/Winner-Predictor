@@ -5,7 +5,7 @@ Status: proposal, not built.
 ## Goal
 Make money (paper trading for now) by comparing our models' probabilities for Winner soccer 1X2 games with live
 Polymarket prices. Bets may be placed any time before kickoff (days ahead is fine). The owner wants the
-Winner→Polymarket game matching done by an LLM instead of the current heuristic (polymarket.py: kickoff ±12 min +
+Winner→Polymarket game matching done by an LLM instead of the current heuristic (poly_match.py: kickoff ±12 min +
 Hebrew/English consonant-skeleton name similarity), because Winner names are Hebrew and ~99% untranslated.
 
 ## Current system (for context)

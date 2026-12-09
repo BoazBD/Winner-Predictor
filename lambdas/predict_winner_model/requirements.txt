@@ -12,3 +12,5 @@ anthropic[bedrock]==2.8.0
 joblib==1.6.0
 # zoneinfo database for the Israel-time -> UTC conversion (not guaranteed in the Lambda base image)
 tzdata==2026.6
+# real-money Panic catcher (live.py): Polymarket's unified trading SDK (import name "polymarket"; our matcher is poly_match.py)
+polymarket-client==0.22.0

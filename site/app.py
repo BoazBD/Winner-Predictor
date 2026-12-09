@@ -1,4 +1,5 @@
 """Website for the Winner models' paper trading on Polymarket (data written by lambdas/predict_winner_model)."""
+import hashlib
 import logging
 import os
 import re
@@ -62,6 +63,8 @@ SEO = {
         sweep=('Panic catcher: buying panic sales on Polymarket soccer',
                'A live paper-trading bot that rests deep buy orders before kickoff and catches panic sales on '
                'Polymarket soccer markets: every fill, exit and P&L.'),
+        live=('Panic catcher with real money',
+              'The Panic catcher trading a small real-money account on Polymarket: orders, fills, sales and profit.'),
         insider=('Insider follower: copying wallets that see cancellations coming on Polymarket',
                  'A live paper-trading bot that copies a few Polymarket wallets with a strong record of betting the draw '
                  'or against a team shortly before a game is postponed or cancelled: every copy, price and result.'),
@@ -90,7 +93,7 @@ HEBREW = re.compile('[֐-׿]')
 OUTCOMES = {'Home Win': 0, 'Draw': 1, 'Away Win': 2}
 
 TEXT = {
-    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', news='Insider follower', title='Paper trading on Polymarket',
+    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', live='Real money', news='Insider follower', title='Paper trading on Polymarket',
                subtitle="Every 3 hours each model scores the open Winner games that are also on Polymarket. When a "
                         "model's probability beats the Polymarket price (taker fee included) by 3%, the outcome is "
                         "bought for 1 unit. Simulation only — no real money.",
@@ -103,7 +106,7 @@ TEXT = {
                clv_help="Closing-line value: the Polymarket price at kickoff vs what the bet cost. Above 0 over many "
                         "bets means the bets beat the market — it shows long before profit does.",
                win_rate='Win rate', avg_odds='Avg odds', table='Table'),
-    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', news='עוקב מקורבים', title='מסחר מדומה בפולימרקט',
+    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', live='כסף אמיתי', news='עוקב מקורבים', title='מסחר מדומה בפולימרקט',
                subtitle='כל 3 שעות כל מודל מעריך את משחקי Winner הפתוחים שקיימים גם בפולימרקט. כשההסתברות של המודל '
                         'עולה על מחיר פולימרקט (כולל עמלה) ב-3%, התוצאה "נקנית" ביחידה אחת. סימולציה בלבד — ללא כסף אמיתי.',
                compare='השוואת מודלים', model='מודל', bets='הימורים', settled='הוכרעו', won='זכו', pnl='רווח/הפסד',
@@ -365,7 +368,9 @@ def sweep():
                          q_sm=p.get('q_sm') or 0.0, stake_sm=p.get('stake_sm') or 0.0, pnl_sm=p.get('pnl_sm'),
                          url=f"https://polymarket.com/event/{p['poly_slug']}" if p.get('poly_slug') else None))
     for r in rows:      # how (and at what price) the shares were sold, for the trades table
-        if r['status'] == 'open':
+        if r['status'] == 'void':                  # the fill was not supported by Polymarket's settled data
+            r['state'], r['sold_at'], r['pnl'], r['ret'] = 'void', None, None, None
+        elif r['status'] == 'open':
             r['state'], r['sold_at'] = 'selling', None
         elif r['status'] == 'held':
             r['state'], r['sold_at'] = 'held', None
@@ -384,14 +389,15 @@ def sweep():
         run_sm += r['pnl_sm'] or 0.0
         r['running'], r['running_sm'] = run, run_sm
     staked = sum(r['stake'] for r in closed)
-    stats = dict(fills=len(rows), closed=len(closed), pnl=run, ret=100 * run / staked if staked else None,
+    stats = dict(fills=sum(1 for r in rows if r['status'] != 'void'), closed=len(closed), voided=sum(1 for r in rows if r['status'] == 'void'), pnl=run, ret=100 * run / staked if staked else None,
                  staked=staked, target=sum(1 for r in closed if r['how'] == 'target'),
                  open=sum(1 for r in rows if r['status'] == 'open'), held=sum(1 for r in rows if r['status'] == 'held'))
     # the same trades at the size a $1,000 bankroll could rest (sweep.py: SM_BUDGET)
     small = [r for r in closed if r['q_sm'] > 0]
+    rows_sm_fills = sum(1 for r in rows if r['q_sm'] > 0 and r['status'] != 'void')
     staked_sm = sum(r['stake_sm'] for r in small)
     stats_sm = dict(pnl=run_sm, closed=len(small), staked=staked_sm, ret=100 * run_sm / staked_sm if staked_sm else None,
-                    fills=sum(1 for r in rows if r['q_sm'] > 0), **(st.get('sm') or {}))
+                    fills=rows_sm_fills, **(st.get('sm') or {}))
     live = []
     for o in st.get('live') or []:
         home, away = _teams(o.get('title'), o.get('home'), o.get('away'), lang)
@@ -407,63 +413,94 @@ def sweep():
                            page='sweep')
 
 
-@app.route('/news')
-def news():
-    """The News catcher was replaced by the Insider follower on 2026-12-06."""
-    return redirect(url_for('insider', **({'lang': 'he'} if _lang() == 'he' else {})), code=301)
+_LIVE_MEMO = {}
+LIVE_START = 1796836680    # 2026-12-09 17:18 UTC: sweep_live switched to mode "live" (start of the money chart)
 
 
-@app.route('/insider')
-def insider():
-    """insider_v1: copies watched wallets' pre-kickoff 'nobody wins' bets (Lambda insider_follow, every 2 minutes)."""
-    cache = get_cache()
-    if not cache.ready:
-        return _loading()
-    lang = _lang()
-    he = lang == 'he'
-    data = cache.get('insider', {}) or {}
-    st = data.get('status') or {}
-
-    def bet_name(question, outcome):
-        q = question or ''
-        if 'end in a draw' in q:
-            return ('תיקו' if he else 'Draw') if outcome == 'Yes' else ('לא תיקו' if he else 'Not a draw')
-        team = q.replace('Will ', '').split(' win on ')[0]
-        return (f"{team} לא מנצחת" if he else f"{team} doesn't win") if outcome == 'No' else (f"{team} מנצחת" if he else f"{team} wins")
-
-    def teams(title):
-        return tuple(title.split(' vs. ', 1)) if title and ' vs. ' in title else (title or '', '')
-
+@app.route('/live')
+def live():
+    """sweep_live: the Panic catcher with real money (Lambda sweep_live, every minute). Read fresh (30 s memo), not from
+    the 3-hour cache, because it shows a real account."""
+    import time as _t
+    from db import get_live
+    lang = 'en'
+    if _LIVE_MEMO.get('at', 0) < _t.time() - 30:
+        try:
+            _LIVE_MEMO.update(data=get_live(), at=_t.time())
+        except Exception:
+            app.logger.exception('live read failed')
+    data = _LIVE_MEMO.get('data') or dict(positions=[], status={}, control={}, games=[])
+    st, ctl = data.get('status') or {}, data.get('control') or {}
+    now_ts = int(_t.time())
     rows = []
     for p in data.get('positions', []):
-        home, away = teams(p.get('title'))
-        rows.append(dict(id=p['doc_id'], home=home, away=away, kickoff=_local(p.get('kick_ts')), status=p.get('status'),
-                         token=bet_name(p.get('question'), p.get('outcome')), wallet=p.get('wallet') or '',
-                         their_usd=p.get('their_usd'), their_px=p.get('their_px'), their_at=_local(p.get('their_first_ts')),
-                         bought=_local(p.get('signal_ts')), ts=p.get('signal_ts') or 0, delay=p.get('delay_min'),
-                         mins=p.get('mins_to_kick'), entry=p.get('entry'), shares=p.get('shares') or 0.0, stake=p.get('stake') or 0.0,
-                         won=p.get('won'), pnl=p.get('pnl'), ret=(100 * p['ret']) if p.get('ret') is not None else None,
-                         url=f"https://polymarket.com/event/{p['poly_slug']}" if p.get('poly_slug') else None))
-    rows.sort(key=lambda r: -r['ts'])
-    closed = sorted((r for r in rows if r['status'] == 'closed'), key=lambda r: r['ts'])
-    run, points = 0.0, []
+        home, away = _teams(p.get('title'), p.get('home'), p.get('away'), lang)
+        bq, sq = p.get('shares_bought') or 0.0, p.get('shares_sold') or 0.0
+        proceeds = p.get('proceeds') or 0.0
+        rows.append(dict(id=p['doc_id'], home=home, away=away, token=_token_name(p.get('o'), p.get('s', 1), home, away, lang),
+                         status=p.get('status'), how=p.get('how'), note=p.get('note'), bought=_local(p.get('first_fill_ts')),
+                         fill_ts=p.get('first_fill_ts') or 0, kickoff=_local(p.get('kick_ts')), q=bq, sold=sq,
+                         held=p.get('held_shares') or 0.0, avg=p.get('avg_buy'), cost=p.get('cost') or 0.0,
+                         sold_avg=(proceeds / sq) if sq else None, T=p.get('T'), pnl=p.get('pnl'),
+                         closed_ts=int(datetime.fromisoformat(p['closed_at']).timestamp()) if p.get('closed_at') else None,
+                         ret=(100 * p['pnl'] / p['cost']) if p.get('pnl') is not None and p.get('cost') else None))
+    rows.sort(key=lambda r: -r['fill_ts'])
+    closed = sorted((r for r in rows if r['status'] in ('closed', 'settled')), key=lambda r: r['closed_ts'] or r['fill_ts'])
+    # money progress: cumulative profit of finished trades, from the go-live moment to now (Israel time, ms for the chart)
+    run, points = 0.0, [dict(x=LIVE_START * 1000, y=0.0, label='Went live')]
     for r in closed:
         run += r['pnl'] or 0.0
-        if r['bought']:
-            points.append(dict(x=r['bought'].strftime('%Y-%m-%dT%H:%M'), y=round(run, 2)))
-    staked = sum(r['stake'] for r in closed)
-    stats = dict(bets=len(rows), closed=len(closed), open=len(rows) - len(closed), pnl=run, staked=staked,
-                 ret=100 * run / staked if staked else None, won=sum(1 for r in closed if (r['won'] or 0) >= 0.5))
-    feed = []
-    for f in st.get('feed') or []:
-        home, away = teams(f.get('title'))
-        feed.append(dict(home=home, away=away, token=bet_name(f.get('question'), f.get('outcome')), wallet=f.get('wallet') or '',
-                         usd=f.get('usd'), px=f.get('avg_px'), at=_local(f.get('first_ts')), kickoff=_local(f.get('kick_ts')),
-                         skipped=f.get('skipped')))
+        points.append(dict(x=(r['closed_ts'] or r['fill_ts']) * 1000, y=round(run, 2), d=round(r['pnl'] or 0.0, 2),
+                           label=f"{r['home']} – {r['away']} · {r['token']}"))
+    points.append(dict(x=now_ts * 1000, y=round(run, 2), label='Now'))
+    spent = sum(r['cost'] for r in closed)
+    stats = dict(pnl=run, closed=len(closed), spent=spent, ret=100 * run / spent if spent else None,
+                 wins=sum(1 for r in closed if (r['pnl'] or 0) > 0),
+                 open=sum(1 for r in rows if r['status'] in ('open', 'held')))
+    # open orders, one group per game: buys renew themselves until 14 min before kickoff; sells rest until 5 min before
+    games = {}
+    for b in st.get('book') or []:
+        home, away = _teams(b.get('title'), b.get('home'), b.get('away'), lang)
+        left = max((b.get('size') or 0) - (b.get('matched') or 0), 0)
+        o = dict(b, token=_token_name(b.get('o'), b.get('s', 1), home, away, lang), left=left,
+                 usd=(b.get('price') or 0) * left, buy=b.get('side') == 'BUY')
+        g = games.setdefault((b.get('kick_ts'), home, away), dict(home=home, away=away, kick_ts=b.get('kick_ts'), orders=[]))
+        g['orders'].append(o)
+    book = sorted(games.values(), key=lambda g: g['kick_ts'] or 0)
+    for g in book:
+        g['orders'].sort(key=lambda o: (not o['buy'], o.get('expires_ts') or 0))
+        g['stop_ts'] = (g['kick_ts'] or 0) - 14 * 60
+        g['usd'] = sum(o['usd'] for o in g['orders'] if o['buy'])
+    n_orders = sum(len(g['orders']) for g in book)
+    # when the book is empty: the next games the bot will quote (it starts 3 h before kickoff)
+    upcoming = []
+    for gm in sorted(data.get('games') or [], key=lambda g: g.get('kick_ts') or 0):
+        k = gm.get('kick_ts') or 0
+        if k - 14 * 60 > now_ts:
+            home, away = _teams(gm.get('poly_title'), gm.get('home'), gm.get('away'), lang)
+            upcoming.append(dict(home=home, away=away, kick_ts=k, start_ts=max(k - 3 * 3600, now_ts)))
     last_run = st.get('last_run')
-    last_run = _local(datetime.fromisoformat(last_run).timestamp()) if last_run else None
-    return render_template('insider.html', t=TEXT[lang], lang=lang, rows=rows, stats=stats, status=st, rule=st.get('rule') or {},
-                           watch=st.get('watchlist') or [], feed=feed, points=points, last_run=last_run, page='insider')
+    last_ts = int(datetime.fromisoformat(last_run).timestamp()) if last_run else None
+    last_run = _local(last_ts)
+    stale = last_ts is None or now_ts - last_ts > 300
+    res = st.get('result') or {}
+    plan = []
+    for o in res.get('plan') or []:
+        home, away = _teams(o.get('title'), o.get('home'), o.get('away'), lang)
+        plan.append(dict(o, kickoff=_local(o.get('kick_ts')), home=home, away=away,
+                         token=_token_name(o.get('o'), o.get('s', 1), home, away, lang)))
+    return render_template('live.html', t=TEXT[lang], lang=lang, page='live', rows=rows, stats=stats, points=points,
+                           status=st, control=ctl, mode=ctl.get('mode') or 'off', book=book, n_orders=n_orders,
+                           upcoming=upcoming[:4], last_run=last_run, last_ts=last_ts, stale=stale, now_ts=now_ts,
+                           live_start=_local(LIVE_START),
+                           errors=res.get('errors') or [], plan=plan, skipped=res.get('skipped') or {})
+
+
+@app.route('/news')
+@app.route('/insider')
+def retired_tabs():
+    """The News catcher (to 2026-12-06) and the Insider follower (to 2026-12-08) were retired."""
+    return redirect(url_for('dashboard'), code=301)
 
 
 @app.route('/about')
@@ -491,7 +528,7 @@ def sitemap():
     if not cache.ready:
         return Response('loading', 503, {'Retry-After': '30'})
     now = datetime.now(ISRAEL_TZ).strftime('%Y-%m-%d')
-    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'insider', 'about')]
+    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'about')]
     for p in cache.get('all_predictions', []):
         if p.get('id'):
             ts = p.get('prediction_timestamp')
@@ -523,6 +560,15 @@ def when(d, fmt='%d %b %H:%M'):
     return d.strftime(fmt) if d else '–'
 
 
+@app.template_filter('ts_when')
+def ts_when(ts, fmt='%d %b %H:%M'):
+    return when(_local(ts), fmt)
+
+
+# stylesheet version (its content hash): a new deploy gets a new URL, so no browser keeps an old copy
+CSS_V = hashlib.md5(open(os.path.join(app.static_folder, 'css', 'app.css'), 'rb').read()).hexdigest()[:10]
+
+
 @app.context_processor
 def helpers():
     def url(**changes):
@@ -538,7 +584,7 @@ def helpers():
         paging are views of the same page)."""
         return dict(canonical=SITE_URL + request.path)
     hl = 'he' if _lang() == 'he' else None      # link parameter: English pages carry no lang= at all
-    return dict(url=url, hl=hl, year=datetime.now().year, SEO=SEO, SITE_URL=SITE_URL, seo_links=seo_links)
+    return dict(url=url, hl=hl, year=datetime.now().year, SEO=SEO, SITE_URL=SITE_URL, seo_links=seo_links, CSS_V=CSS_V)
 
 
 if __name__ == '__main__':

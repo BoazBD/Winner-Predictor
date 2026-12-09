@@ -46,6 +46,7 @@ SM_BUDGET = float(os.environ.get("SWEEP_SM_BUDGET", "800"))    # of a $1,000 ban
 SM_SHARES, SM_MIN = 100.0, 5.0
 SM_PRIORITY = [(-1, 0), (-1, 1), (1, 0), (1, 1), (-1, 2), (1, 2)]   # "No" first, nearest kickoff first
 MAX_ORDER_AGE_MIN = 20       # an order missed by a failed run is checked for at most this long
+VERIFY_AFTER_MIN, VERIFY_MAX_H = 12, 48   # re-read each fill's trade this long after it; fills older than 48 h are not checked
 CARRY_MAX_MIN = 60           # orders whose trades could not be read (Polymarket outage) are re-checked for this long
 UNIVERSE_MAX_AGE_H = 6.5
 TOL = 5e-5
@@ -153,6 +154,19 @@ def pnl_small(p, rest_value):
     q = p.get("q_sm") or 0.0
     qx = min(q, p["q_exit"])
     return round(qx * (p["T"] - p["L"]) + (q - qx) * (rest_value - p["L"]), 4)
+
+
+def verify_fill(p):
+    """Re-read the trade behind a fill from Polymarket's (by now settled) data. Returns True if it still shows a resting
+    bid on our token hit strictly below our price, False if it does not, None if the trade could not be found.
+    Polymarket's live feed occasionally reports a trade at the wrong price (2026-12-08: a 70c buy of "No" matched with two
+    30c buys of "Yes" was first reported as "No" trading at 30c), which made the bot record a fill that never happened."""
+    m = maker_rows([p["cond"]], p["fill_ts"] - 1, max_pages=40)[p["cond"]]
+    x = m[m.tx == p["fill_tx"]]
+    if x.empty:
+        return None if (m.empty or m.ts.min() > p["fill_ts"]) else False
+    px, bid_hit, _ = ours(x, p["side"])
+    return bool((bid_hit & (px < p["L"] - TOL)).any())
 
 
 def _db():
@@ -298,6 +312,27 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
             updates[pid] = p; res["settled"] += 1
         except Exception as e:
             log.warning("settle %s failed: %s", pid, e)
+
+    # ---------------- 2b. verify fills about VERIFY_AFTER_MIN after they happened; void the ones the data does not support
+    for d in db.collection(POS_COL).where("status", "in", ["open", "held", "closed"]).stream():
+        p = d.to_dict()
+        if p.get("verified") is not None or now_ts - p["fill_ts"] < VERIFY_AFTER_MIN * 60:
+            continue
+        if now_ts - p["fill_ts"] > VERIFY_MAX_H * 3600:
+            ok = "too old"
+        else:
+            try:
+                ok = verify_fill(updates.get(d.id, p))
+            except Exception as e:
+                log.warning("verify %s failed: %s", d.id, e); continue
+            if ok is None:
+                continue                                       # trade not found yet: try again next run
+        p = dict(updates.get(d.id, p), verified=ok, verified_at=now.isoformat())
+        if ok is False:
+            p.update(status="void", how="data error", pnl_before_void=p.get("pnl"), pnl=0.0, pnl_sm=0.0,
+                     void_reason="Polymarket's settled trade data does not show a trade below our price")
+            res["voided"] = res.get("voided", 0) + 1
+        updates[d.id] = p
 
     # ---------------- 3. new orders
     orders = []

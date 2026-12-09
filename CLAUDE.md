@@ -7,7 +7,12 @@ Winner (Israeli bookmaker) odds → betting models, paper-traded against Polymar
 ## Production systems (all paper trading, no real money)
 - **`predict_winner_model` Lambda** (`lambdas/predict_winner_model/lambda_function.py`, every 3 h): models value_v1, slack_v1, oddsflow_v1, move_v1 and longshot_v1, plus Polymarket matching (team names are translated with Bedrock Haiku 4.5).
 - **`sweep_catch` Lambda** (`lambdas/predict_winner_model/sweep.py`, every 5 min): **sweep_v1 "Panic catcher"**. Full context: **`lambdas/predict_winner_model/SWEEP_V1.md`**.
-- **`insider_follow` Lambda** (`lambdas/predict_winner_model/insider.py`, every 2 min): **insider_v1 "Insider follower"**. It copies watched wallets' pre-kickoff "nobody wins" bets (draw / team No ≥ $200), which often come before cancellations. It replaced the News catcher (`news_catch` was deleted on 2026-12-06). Full context: **`lambdas/predict_winner_model/INSIDER_V1.md`**.
+- **`sweep_live` Lambda** (`lambdas/predict_winner_model/live.py`, every minute): **REAL MONEY**. It trades the owner's Polymarket account with the Panic catcher rule. Switch: Firestore `meta/live_control.mode` (off / observe / exit_only / live). Key in AWS Secrets Manager `polymarket/live-trading`; never read, print or copy it. Full context: **`lambdas/predict_winner_model/LIVE_V1.md`**. Offline test: `python3 test_live.py`.
+- Our matcher module is `poly_match.py`, renamed from `polymarket.py` because the Polymarket SDK's import name is `polymarket`.
+- **Retired experiments:**
+  - News catcher (`news.py`, deleted 2026-12-06).
+  - Insider follower (`insider.py`, deleted 2026-12-08). From 14 Dec 2026 Polymarket settles cancelled games at the last fair market price, not as a draw.
+  - Docs: `NEWS_V1.md`, `INSIDER_V1.md`.
 
 ## Rules
 - Never commit, print or share `service-account.json` (Firestore credentials).

@@ -1,4 +1,9 @@
-# insider_v1 "Insider follower" (paper trading; live since 2026-12-06, replacing the News catcher)
+# insider_v1 "Insider follower" — RETIRED 2026-12-08 (live 6–8 Dec 2026, no copies made)
+
+**Why retired:** from 14 Dec 2026 Polymarket settles new soccer, tennis and esports markets that would have settled 50-50 or as a draw (for example cancelled games) at the **last fair market price (LFMP)**. Betting on "nobody wins" before a cancellation no longer pays $1. The owner asked to remove it. Lambda `insider_follow` and its schedule were deleted, and the site tab was removed (`/insider` redirects to the dashboard). The research and the wallet lists are kept in `research/ideas/cancel_insider/`.
+
+---
+
 
 **What it does:** copies a few Polymarket wallets that bet "nobody wins" (the draw, or "team X won't win") shortly before a soccer game is postponed or cancelled. On Polymarket a cancelled game resolves as a **draw**, so the draw jumps to about $1 once the news is public. These wallets act minutes to hours earlier. Paper only; no orders are sent.
 
@@ -23,6 +28,20 @@
   - Cheap draw supply in small games is a few hundred dollars.
   - The wallet can change its behaviour or be copied by others.
 - **Other candidates:** systematic discovery (`s05_discover.py`) over the 16 games whose draw jumped to ≥ 90¢ before kickoff (Jul–Dec 2026) found 25 wallets early in ≥ 3 of them. Many are bots that buy "No" on everything. Their scoring (`s03_score.py` on `candidates.parquet`) decides who gets added to `meta/insider_watchlist`.
+
+## Watchlist additions (2026-12-07, Firestore `meta/insider_watchlist`)
+The candidates from `s05_discover.py` were scored (`s03_score.py`), and the strongest were copy-tested with `s04_copy.py`: each wallet's own "nobody wins" bets, copied 1 / 5 / 30 min late.
+
+| Wallet | Games | Copies won | Copy +1 min | +5 min | +30 min | Added |
+|---|---|---|---|---|---|---|
+| 0xa927cdfe… | 18 | 14 | +200% | +162% | +137% | yes |
+| 0x66ca7fee… | 27 | 24 | +67% | +35% | +15% | yes |
+| 0x04fbd55b… | 12 | 8 | +77% | +44% | −7% | yes (only works when copied fast) |
+| 0x2277c18f… | 31 | 21 | +46% | +28% | +26% | no (also buys "No" on the draw: arbitrage-like) |
+| 0xc0f89d4e… | 458 | 314 | +17% | +7% | +5% | no (too weak) |
+
+- Most other early wallets earned −17% to +20% on these bets: bots, or ordinary bettors.
+- These wallets were picked on their full history (no time split), so live results are the real test.
 
 ## Architecture
 - **Lambda `insider_follow`** (il-central-1): same image, handler `insider.lambda_handler`, EventBridge `insider_follow-2min`, 100 s timeout, 512 MB.

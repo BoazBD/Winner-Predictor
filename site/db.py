@@ -276,3 +276,16 @@ def get_slack_picks_from_firestore(docs):
             continue
         picks.append(p)
     return picks
+
+
+def get_live():
+    """sweep_live (real money, 1-minute Lambda): every real position and the last run's status / control switch."""
+    positions = []
+    for d in db_firestore.collection("live_positions").stream():
+        p = d.to_dict()
+        p["doc_id"] = d.id
+        positions.append(p)
+    meta = db_firestore.collection("meta")
+    universe = meta.document("sweep_universe").get().to_dict() or {}
+    return dict(positions=positions, status=meta.document("live_status").get().to_dict() or {},
+                control=meta.document("live_control").get().to_dict() or {}, games=universe.get("games") or [])

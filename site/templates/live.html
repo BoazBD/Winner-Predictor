@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}{{ SEO.en.live[0] }}{% endblock %}
+{% block description %}{{ SEO.en.live[1] }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
+{% macro cents(x) %}{% if x is none %}–{% else %}{{ ((x * 100) | round(1)) | string | replace('.0', '') }}¢{% endif %}{% endmacro %}
+{% macro money(x) %}{% if x is none %}–{% else %}{{ '+' if x > 0 else ('−' if x < 0 else '') }}${{ (x | abs) | num(2) }}{% endif %}{% endmacro %}
+
+{% block content %}
+{% set labels = {'halt': 'Stopped', 'off': 'Off', 'observe': 'Watching only', 'exit_only': 'Selling only', 'live': 'Trading'} %}
+{% set notes = {'halt': 'Emergency stop: every order of the bot is cancelled and nothing is sent.',
+                'off': 'No new buys. Shares it already holds are still sold.',
+                'observe': 'Reads the account and shows what it would do, but sends nothing.',
+                'exit_only': 'No new buys. It only sells what it already holds.',
+                'live': 'Placing real orders on Polymarket. Checks the account every minute.'} %}
+{% set budget = control.budget_usd or 0 %}
+{% set used = (status.resting_buy_usd or 0) + (status.positions_cost or 0) %}
+
+<div class="lx-head">
+  <div>
+    <h1>Real money</h1>
+    <p class="muted">The Panic catcher with a real Polymarket account: ${{ budget | num(0) }} budget, live since {{ live_start | when('%d %b %Y') }}.</p>
+  </div>
+  <div class="lx-pill lx-{{ mode }}{% if stale and mode != 'off' %} lx-stale{% endif %}" title="{{ notes.get(mode, '') }}">
+    <span class="lx-dot" aria-hidden="true"></span>
+    <b>{{ labels.get(mode, mode) }}</b>
+    <span class="muted">· {% if last_ts %}checked <span data-ago="{{ last_ts }}">{{ last_run | when('%H:%M') }}</span>{% else %}not started{% endif %}</span>
+  </div>
+</div>
+
+{% if (stale and mode != 'off') or errors or status.last_error or status.login_ok == false or status.geoblocked or control.reason and mode == 'exit_only' %}
+<div class="lx-alert" role="status">
+  <b>Needs attention</b>
+  <ul>
+    {% if stale and mode != 'off' %}<li>The bot hasn't checked in for over 5 minutes.</li>{% endif %}
+    {% if mode == 'exit_only' and control.reason %}<li>Selling only: {{ control.reason }}</li>{% endif %}
+    {% if status.geoblocked %}<li>Polymarket reports the location as blocked ({{ status.country }}). No buys.</li>{% endif %}
+    {% if status.login_ok == false %}<li>Couldn't log in to the Polymarket account.</li>{% endif %}
+    {% for e in errors[:6] %}<li>{{ e }}</li>{% endfor %}
+    {% if status.last_error %}<li>Last crash: {{ status.last_error }}</li>{% endif %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- headline numbers -->
+<section class="lx-hero">
+  <div class="lx-main">
+    <div class="lx-k">Total profit</div>
+    <div class="lx-big {{ sign(stats.pnl) }}">{{ money(stats.pnl) if stats.pnl else '$0.00' }}</div>
+    <div class="lx-sub">
+      {% if stats.closed %}{{ stats.closed }} finished trade{{ 's' if stats.closed != 1 }} · {{ stats.wins }} won{% if stats.ret is not none %} · {{ stats.ret | pct(0) }} on ${{ stats.spent | num(2) }}{% endif %}
+      {% else %}No finished trades yet. Panic sales come a few times a month.{% endif %}
+    </div>
+  </div>
+  <div class="lx-tiles">
+    <div class="lx-tile">
+      <div class="lx-k">Today</div>
+      <div class="lx-v {{ sign(status.today_pnl) }}">{{ money(status.today_pnl) if status.today_pnl else '$0.00' }}</div>
+      <div class="lx-s">loss limit ${{ (control.daily_loss_limit_usd or 0) | num(0) }}</div>
+    </div>
+    <div class="lx-tile">
+      <div class="lx-k">Budget in use</div>
+      <div class="lx-v">${{ used | num(2) }}<span class="lx-of"> / ${{ budget | num(0) }}</span></div>
+      <div class="lx-meter" role="img" aria-label="${{ used | num(2) }} of ${{ budget | num(0) }} in use">
+        <span class="m-ord" style="width: {{ [100 * (status.resting_buy_usd or 0) / budget, 100] | min if budget else 0 }}%"></span><span class="m-pos" style="width: {{ [100 * (status.positions_cost or 0) / budget, 100] | min if budget else 0 }}%"></span>
+      </div>
+      <div class="lx-s lx-legend"><span><i class="sw m-ord"></i>orders ${{ (status.resting_buy_usd or 0) | num(2) }}</span><span><i class="sw m-pos"></i>shares ${{ (status.positions_cost or 0) | num(2) }}</span></div>
+    </div>
+    <div class="lx-tile">
+      <div class="lx-k">Holding</div>
+      <div class="lx-v">{{ stats.open }}</div>
+      <div class="lx-s">position{{ 's' if stats.open != 1 }} waiting to sell</div>
+    </div>
+  </div>
+</section>
+
+<!-- money progress -->
+<section class="card">
+  <div class="lx-cardhead">
+    <h2>Money progress</h2>
+    <span class="muted small">Profit of finished trades, added up</span>
+  </div>
+  <div class="lx-chart" dir="ltr">
+    <canvas id="pnl" role="img" aria-label="Cumulative real profit in dollars since going live; the trades table below has the same figures"></canvas>
+    {% if not stats.closed %}<div class="lx-chart-empty">The line starts moving with the first finished trade</div>{% endif %}
+  </div>
+</section>
+
+<!-- open orders -->
+<section class="card">
+  <div class="lx-cardhead">
+    <h2>Open orders{% if n_orders %} <span class="lx-count">{{ n_orders }}</span>{% endif %}</h2>
+    {% if n_orders %}<span class="muted small">${{ (status.resting_buy_usd or 0) | num(2) }} waiting in buy orders</span>{% endif %}
+  </div>
+
+  {% if mode == 'observe' %}
+    <p class="small muted">Watching only: these are the orders it <b>would</b> place now ({{ plan | length }}).</p>
+    {% if plan %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Kickoff</th><th>Game</th><th>Buy</th><th class="n">Price</th><th class="n">Shares</th><th class="n">Cost</th></tr></thead>
+      <tbody>{% for o in plan %}<tr><td class="t">{{ o.kickoff | when('%H:%M') }}</td><td>{{ o.home }} – {{ o.away }}</td><td><span class="chip">{{ o.token }}</span></td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.q | num(0) }}</td><td class="n">${{ o.usd | num(2) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  {% elif book %}
+    <div class="lx-games">
+    {% for g in book %}
+      <article class="lx-game">
+        <header>
+          <div>
+            <div class="lx-gname">{{ g.home }} – {{ g.away }}</div>
+            <div class="lx-gmeta">Kickoff {{ g.kick_ts | ts_when('%H:%M') }} · <span data-until="{{ g.kick_ts }}" data-fmt="long">{{ g.kick_ts | ts_when('%a %d %b') }}</span></div>
+          </div>
+          {% if g.usd %}<div class="lx-gusd">${{ g.usd | num(2) }}</div>{% endif %}
+        </header>
+        <ul class="lx-orders">
+        {% for o in g.orders %}
+          <li class="lx-order">
+            <div class="lx-what">
+              <span class="lx-side {{ 'buy' if o.buy else 'sell' }}">{{ 'Buy' if o.buy else 'Sell' }}</span>
+              <span class="lx-token">{{ o.token }}</span>
+            </div>
+            <div class="lx-terms"><b>{{ o.left | num(0) }}</b> shares at <b>{{ cents(o.price) }}</b>{% if o.buy %} <span class="muted">= ${{ o.usd | num(2) }}</span>{% endif %}{% if o.matched %} <span class="muted">· {{ o.matched | num(0) }} filled</span>{% endif %}</div>
+            <div class="lx-when">
+              {% if o.buy and o.expires_ts %}
+                <div class="lx-timer"><span class="muted">cancels in</span> <b data-until="{{ o.expires_ts - 60 }}">{{ (o.expires_ts - 60) | ts_when('%H:%M') }}</b></div>
+                <div class="lx-bar"><span data-from="{{ o.expires_ts - 960 }}" data-to="{{ o.expires_ts - 60 }}"></span></div>
+              {% elif o.buy %}
+                <div class="lx-timer muted">until filled</div>
+              {% else %}
+                <div class="lx-timer"><span class="muted">until sold · rest sold</span> <b>{{ (g.kick_ts - 300) | ts_when('%H:%M') }}</b></div>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+        </ul>
+        <footer class="lx-gfoot">Buys renew themselves every ~15 min until <b>{{ g.stop_ts | ts_when('%H:%M') }}</b> (14 min before kickoff), then stop for this game.</footer>
+      </article>
+    {% endfor %}
+    </div>
+  {% else %}
+    <div class="lx-empty">
+      <b>No open orders right now.</b>
+      {% if upcoming %}
+      <span class="muted">Coming up next. From 3 h before kickoff the bot can buy, but only when a game's prices leave room for a deep bid that's still below Winner's fair odds, so many games get no orders at all.</span>
+      <ul class="lx-next">
+        {% for u in upcoming %}
+        <li><span class="lx-ntime">{% if u.start_ts <= now_ts + 60 %}watching{% else %}from {{ u.start_ts | ts_when('%H:%M') }}{% endif %}</span><span>{{ u.home }} – {{ u.away }}</span><span class="muted">kickoff {{ u.kick_ts | ts_when('%a %H:%M') }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<span class="muted">No matched games in the next 12 hours.</span>{% endif %}
+    </div>
+  {% endif %}
+
+  <!-- life of an order, relative to kickoff -->
+  <div class="lx-life" aria-label="When orders are placed and cancelled">
+    <div class="lx-life-title">When orders are placed and cancelled</div>
+    <ol class="lx-track">
+      <li style="left: 0%"><b>3 h before kickoff</b><span>first buy orders</span></li>
+      <li style="left: 29%"><b>every ~15 min</b><span>each buy cancels itself and is re-placed</span></li>
+      <li style="left: 58%"><b>14 min before</b><span>last buys cancel</span></li>
+      <li style="left: 80%"><b>5 min before</b><span>sell what's left</span></li>
+      <li style="left: 100%" class="ko"><b>Kickoff</b><span>leftovers wait for the result</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- trades -->
+<section class="card">
+  <div class="lx-cardhead"><h2>Trades</h2>{% if rows %}<span class="muted small">Israel time</span>{% endif %}</div>
+  {% if rows %}
+  <div class="table-wrap sw-wrap"><table class="trades">
+    <thead><tr><th>Bought</th><th>Game</th><th>Shares</th><th class="n">Paid</th><th class="n">Sold</th><th class="n">Profit</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td data-l="Bought"><span class="big">{{ r.bought | when('%H:%M') }}</span><span class="sub">{{ r.bought | when('%a %d %b') }}</span></td>
+        <td class="game" data-l="Game"><span class="big">{{ r.home }} – {{ r.away }}</span><span class="sub"><span class="chip">{{ r.token }}</span> · kickoff {{ r.kickoff | when('%H:%M') }}</span></td>
+        <td data-l="Shares"><span class="big">{{ r.q | num(0) }}</span><span class="sub">${{ r.cost | num(2) }}</span></td>
+        <td class="n" data-l="Paid"><span class="big">{{ cents(r.avg) }}</span></td>
+        <td class="n" data-l="Sold">
+          {% if r.status == 'open' %}<span class="badge b-open">Selling</span><span class="sub">at {{ cents(r.T) }}{% if r.sold %} · {{ r.sold | num(0) }} sold{% endif %}</span>
+          {% elif r.status == 'held' %}<span class="badge b-wait">Waiting for result</span><span class="sub">{{ r.held | num(0) }} shares</span>
+          {% elif r.status == 'void' %}<span class="badge b-void">Void</span><span class="sub">{{ r.how }}</span>
+          {% else %}<span class="big">{{ cents(r.sold_avg) if r.sold_avg is not none else '–' }}</span>
+            <span class="sub">{% if r.status == 'settled' %}result{% if r.note %} · {{ r.note }}{% endif %}{% elif r.how == 'liquidated' %}before kickoff{% else %}at target{% endif %}</span>
+          {% endif %}
+        </td>
+        <td class="n" data-l="Profit">{% if r.pnl is not none %}<span class="big {{ sign(r.pnl) }}">{{ money(r.pnl) }}</span><span class="sub {{ sign(r.ret) }}">{{ r.ret | pct(0) }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="empty">No real trades yet. A trade happens when someone panic-sells into one of our orders.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <details class="more">
+    <summary>How it works</summary>
+    <ul class="small">
+      <li><b>Same rule as the simulation:</b> every minute the bot copies the simulated Panic catcher's deep buy prices to
+        Polymarket, sized for the budget (${{ budget | num(0) }}, {{ (control.shares_per_order or 0) | num(0) }} shares per
+        order, nearest games and "doesn't win" shares first).</li>
+      <li><b>Only its own orders:</b> the account also holds the owner's own bets. The bot only touches orders it placed.</li>
+      <li><b>Buys clean themselves up:</b> each buy expires on its own within 15 minutes, so if the bot stops nothing stays on the book.</li>
+      <li><b>Selling:</b> after a buy the shares are offered at the price from before the panic. What's left 5 minutes
+        before kickoff is sold, never below the middle price minus 5¢; anything unsold waits for the result.</li>
+      <li><b>Safety:</b> losing ${{ (control.daily_loss_limit_usd or 0) | num(0) }} in a day switches it to "selling only".</li>
+    </ul>
+  </details>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script>
+(() => {
+  // live countdowns: data-until (unix s) -> "7:12" or "2h 41m"; data-ago -> "20 s ago"; bars shrink to the cancel time
+  const pad = n => String(n).padStart(2, '0');
+  const tick = () => {
+    const now = Date.now() / 1000;
+    document.querySelectorAll('[data-until]').forEach(el => {
+      const s = Math.round(+el.dataset.until - now);
+      if (el.dataset.fmt === 'long') {
+        if (s <= 0) { el.textContent = 'started'; return; }
+        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+        el.textContent = 'in ' + (h ? `${h}h ${m}m` : `${m} min`);
+      } else {
+        el.textContent = s <= 0 ? 'now' : `${Math.floor(s / 60)}:${pad(s % 60)}`;
+      }
+    });
+    document.querySelectorAll('[data-ago]').forEach(el => {
+      const s = Math.max(0, Math.round(now - +el.dataset.ago));
+      el.textContent = s < 90 ? `${s} s ago` : `${Math.round(s / 60)} min ago`;
+    });
+    document.querySelectorAll('.lx-bar span').forEach(el => {
+      const a = +el.dataset.from, b = +el.dataset.to;
+      el.style.width = Math.max(0, Math.min(100, 100 * (b - now) / (b - a))) + '%';
+    });
+  };
+  tick(); setInterval(tick, 1000);
+  // fresh numbers every minute (the bot checks the account every minute)
+  setInterval(() => { if (!document.hidden) location.reload(); }, 60000);
+
+  if (!window.Chart) return;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const el = document.getElementById('pnl');
+  const pts = {{ points | tojson }};
+  const fmt = v => (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  const crosshair = { id: 'crosshair', afterDatasetsDraw(c) {
+    const a = c.tooltip && c.tooltip.getActiveElements();
+    if (!a || !a.length) return;
+    const x = a[0].element.x, { top, bottom } = c.chartArea, g = c.ctx;
+    g.save(); g.strokeStyle = css('--muted'); g.lineWidth = 1; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(x, top); g.lineTo(x, bottom); g.stroke(); g.restore();
+  } };
+  let chart;
+  const draw = () => {
+    if (chart) chart.destroy();
+    const grid = css('--grid'), muted = css('--muted'), line = css('--series-1'), surface = css('--surface');
+    const ys = pts.map(p => p.y), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), pad = Math.max(2, (hi - lo) * 0.2);
+    chart = new Chart(el, {
+      type: 'line',
+      data: { datasets: [{ data: pts, parsing: { xAxisKey: 'x', yAxisKey: 'y' }, borderColor: line, borderWidth: 2,
+        stepped: 'after', tension: 0, fill: { target: { value: 0 }, above: line + '1f', below: css('--bad') + '1f' },
+        pointRadius: ctx => (ctx.raw && ctx.raw.d !== undefined ? 4 : 0), pointHoverRadius: 6, pointHitRadius: 14,
+        pointBackgroundColor: line, pointBorderColor: surface, pointBorderWidth: 2 }] },
+      options: {
+        maintainAspectRatio: false, animation: false,
+        interaction: { mode: 'nearest', axis: 'x', intersect: false },
+        plugins: { legend: { display: false },
+          tooltip: { displayColors: false, padding: 10, callbacks: {
+            title: items => new Date(items[0].raw.x).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }),
+            label: c => [c.raw.label, ...(c.raw.d !== undefined ? ['Trade ' + fmt(c.raw.d)] : []), 'Total ' + fmt(c.raw.y)] } } },
+        scales: {
+          x: { type: 'time', time: { displayFormats: { minute: 'HH:mm', hour: 'HH:mm', day: 'd MMM', week: 'd MMM', month: 'MMM yyyy' } },
+               grid: { display: false }, border: { color: grid },
+               ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
+          y: { suggestedMin: lo < 0 ? lo - pad : 0, suggestedMax: hi + pad, grid: { color: c => c.tick.value === 0 ? muted : grid },
+               border: { display: false }, ticks: { color: muted, maxTicksLimit: 5, callback: v => fmt(v).replace('.00', '') } }
+        }
+      },
+      plugins: [crosshair]
+    });
+  };
+  draw();
+  document.addEventListener('themechange', draw);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+})();
+</script>
+{% endblock %}

@@ -32,5 +32,19 @@
 - **Limited supply:** a few hundred dollars of cheap draw in small games.
 - **Fragile edge:** the wallet can stop or change, and copying competition will shrink the window.
 
+## Watchlist additions (2026-12-07, Firestore `meta/insider_watchlist`)
+The candidates from `s05_discover.py` were scored (`s03_score.py`), and the strongest were copy-tested with `s04_copy.py`: each wallet's own "nobody wins" bets, copied 1 / 5 / 30 min late.
+
+| Wallet | Games | Copies won | Copy +1 min | +5 min | +30 min | Added |
+|---|---|---|---|---|---|---|
+| 0xa927cdfe… | 18 | 14 | +200% | +162% | +137% | yes |
+| 0x66ca7fee… | 27 | 24 | +67% | +35% | +15% | yes |
+| 0x04fbd55b… | 12 | 8 | +77% | +44% | −7% | yes (only works when copied fast) |
+| 0x2277c18f… | 31 | 21 | +46% | +28% | +26% | no (also buys "No" on the draw: arbitrage-like) |
+| 0xc0f89d4e… | 458 | 314 | +17% | +7% | +5% | no (too weak) |
+
+- Most other early wallets earned −17% to +20% on these bets: bots, or ordinary bettors.
+- These wallets were picked on their full history (no time split), so live results are the real test.
+
 ## Production
 `insider_v1` (Lambda `insider_follow`, every 2 min, paper; doc `lambdas/predict_winner_model/INSIDER_V1.md`). It copies $200+ "nobody wins" bets of watched wallets, $100 each, held to the result.

@@ -60,25 +60,31 @@ aws lambda add-permission --function-name $SWEEP_FN --statement-id "AllowSweepRu
 aws events put-targets --rule $SWEEP_RULE --region $AWS_REGION \
   --targets "Id"="1","Arn"="$(aws lambda get-function --function-name $SWEEP_FN --region $AWS_REGION --query Configuration.FunctionArn --output text)" >/dev/null
 echo "Deployed $SWEEP_FN, scheduled by $SWEEP_RULE (every 5 minutes)"
+# insider_v1 (insider.py, Lambda insider_follow) was removed on 2026-12-08: from 14 Dec 2026 Polymarket settles cancelled
+# soccer games at the last fair market price instead of as a draw, which removes its edge.
 
-# insider_v1 (insider.py): same image, its own handler, every 2 minutes. Paper only. (Replaced news_catch on 2026-12-06.)
-INS_FN="insider_follow"; INS_RULE="insider_follow-2min"
-INS_ENV="Variables={GOOGLE_APPLICATION_CREDENTIALS=service-account.json,INSIDER_STAKE=100,INSIDER_MIN_USD=200}"
-if ! aws lambda get-function --function-name $INS_FN --region $AWS_REGION &>/dev/null; then
-  aws lambda create-function --function-name $INS_FN --package-type Image --code ImageUri=$URI:latest \
-    --image-config 'Command=["insider.lambda_handler"]' --role $ROLE_ARN --timeout 100 --memory-size 512 \
-    --environment "$INS_ENV" --region $AWS_REGION >/dev/null
+# sweep_live (live.py): the Panic catcher with REAL money. Same image, every minute, one run at a time.
+# It does nothing until meta/live_control.mode is set (off by default). Key: Secrets Manager polymarket/live-trading.
+LIVE_FN="sweep_live"; LIVE_RULE="sweep_live-1min"
+LIVE_ENV="Variables={GOOGLE_APPLICATION_CREDENTIALS=service-account.json,LIVE_SECRET_ID=polymarket/live-trading}"
+if ! aws lambda get-function --function-name $LIVE_FN --region $AWS_REGION &>/dev/null; then
+  aws lambda create-function --function-name $LIVE_FN --package-type Image --code ImageUri=$URI:latest \
+    --image-config 'Command=["live.lambda_handler"]' --role $ROLE_ARN --timeout 55 --memory-size 512 \
+    --environment "$LIVE_ENV" --region $AWS_REGION >/dev/null
 else
-  aws lambda update-function-code --function-name $INS_FN --image-uri $URI:latest --region $AWS_REGION >/dev/null
-  aws lambda wait function-updated --function-name $INS_FN --region $AWS_REGION
-  aws lambda update-function-configuration --function-name $INS_FN --image-config 'Command=["insider.lambda_handler"]' \
-    --timeout 100 --memory-size 512 --environment "$INS_ENV" --region $AWS_REGION >/dev/null
+  aws lambda update-function-code --function-name $LIVE_FN --image-uri $URI:latest --region $AWS_REGION >/dev/null
+  aws lambda wait function-updated --function-name $LIVE_FN --region $AWS_REGION
+  aws lambda update-function-configuration --function-name $LIVE_FN --image-config 'Command=["live.lambda_handler"]' \
+    --timeout 55 --memory-size 512 --environment "$LIVE_ENV" --region $AWS_REGION >/dev/null
 fi
-aws lambda wait function-active-v2 --function-name $INS_FN --region $AWS_REGION
-aws events put-rule --name $INS_RULE --schedule-expression "rate(2 minutes)" --state ENABLED --region $AWS_REGION >/dev/null
-aws lambda add-permission --function-name $INS_FN --statement-id "AllowInsiderRule" --action "lambda:InvokeFunction" \
-  --principal events.amazonaws.com --source-arn $(aws events describe-rule --name $INS_RULE --region $AWS_REGION --query Arn --output text) \
+aws lambda wait function-active-v2 --function-name $LIVE_FN --region $AWS_REGION
+aws lambda put-function-concurrency --function-name $LIVE_FN --reserved-concurrent-executions 1 --region $AWS_REGION >/dev/null
+aws lambda put-function-event-invoke-config --function-name $LIVE_FN --maximum-retry-attempts 0 \
+  --maximum-event-age-in-seconds 60 --region $AWS_REGION >/dev/null
+aws events put-rule --name $LIVE_RULE --schedule-expression "rate(1 minute)" --state ENABLED --region $AWS_REGION >/dev/null
+aws lambda add-permission --function-name $LIVE_FN --statement-id "AllowLiveRule" --action "lambda:InvokeFunction" \
+  --principal events.amazonaws.com --source-arn $(aws events describe-rule --name $LIVE_RULE --region $AWS_REGION --query Arn --output text) \
   --region $AWS_REGION &>/dev/null || true
-aws events put-targets --rule $INS_RULE --region $AWS_REGION \
-  --targets "Id"="1","Arn"="$(aws lambda get-function --function-name $INS_FN --region $AWS_REGION --query Configuration.FunctionArn --output text)" >/dev/null
-echo "Deployed $INS_FN, scheduled by $INS_RULE (every 2 minutes)"
+aws events put-targets --rule $LIVE_RULE --region $AWS_REGION \
+  --targets "Id"="1","Arn"="$(aws lambda get-function --function-name $LIVE_FN --region $AWS_REGION --query Configuration.FunctionArn --output text)" >/dev/null
+echo "Deployed $LIVE_FN, scheduled by $LIVE_RULE (every minute)"

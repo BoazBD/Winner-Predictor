@@ -36,7 +36,7 @@
   {% block jsonld %}{% endblock %}
   <link rel="icon" href="{{ url_for('static', filename='images/favicon-32x32.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=CSS_V) }}">
   <script>
     try { const th = localStorage.getItem('theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
   </script>
@@ -49,7 +49,7 @@
       <a href="{{ url_for('dashboard', lang=hl) }}" class="{{ 'on' if page == 'dashboard' }}">{{ t.dashboard }}</a>
       <a href="{{ url_for('games', lang=hl) }}" class="{{ 'on' if page == 'games' }}">{{ t.games }}</a>
       <a href="{{ url_for('sweep', lang=hl) }}" class="{{ 'on' if page == 'sweep' }}">{{ t.sweep }}</a>
-      <a href="{{ url_for('insider', lang=hl) }}" class="{{ 'on' if page == 'insider' }}">{{ t.news }}</a>
+      <a href="{{ url_for('live', lang=hl) }}" class="{{ 'on' if page == 'live' }}">{{ t.live }}</a>
       <a href="{{ url_for('about', lang=hl) }}" class="{{ 'on' if page == 'about' }}">{{ t.about }}</a>
     </nav>
     <div class="tools">
@@ -59,7 +59,7 @@
 </header>
 <main><div class="wrap">{% block content %}{% endblock %}</div></main>
 <footer><div class="wrap">
-  <span>Simulation only — no real money is bet. Odds: Winner · Prices: Polymarket.</span>
+  <span>{% if page == 'live' %}This page shows a real Polymarket account with real money. Odds: Winner · Prices: Polymarket.{% else %}Simulation only — no real money is bet. Odds: Winner · Prices: Polymarket.{% endif %}</span>
   <span>© {{ year }} AI Sport Better · <a href="https://www.linkedin.com/in/boaz-bar-david/" target="_blank" rel="noopener noreferrer">{{ 'צור קשר' if lang == 'he' else 'Contact us' }} (LinkedIn)</a></span>
 </div></footer>
 <script>

@@ -49,6 +49,12 @@ The owner plans to start real trading with about $1,000, so every paper order al
 - **Bankroll scaling** ($/month, train / validation): $1.5k → 94 / 39; $3k → 163 / 61; $6k → 194 / 135; $15k → 210 / 179.
 - **Tested and dropped:** adding No orders 3–12 h before kickoff as filler (+$8 a month in train, +$1 in validation).
 
+## Fill check (added 2026-12-08)
+- **Why:** Polymarket's live trade feed once reported a trade at the wrong price. A 70¢ buy of "No" was matched with two 30¢ buys of "Yes", and the feed first showed it as "No" trading at 30¢. The bot recorded two fills that never happened (Club Blooming – Real Potosí, 8 Dec).
+- **What it does now:** `verify_fill()` re-reads each fill's transaction about 12 min later (`VERIFY_AFTER_MIN`) and sets `verified` true or false. Unsupported fills become `status=void`, `how=data error`, `pnl=0`, and the original P&L is kept in `pnl_before_void`.
+- Fills older than 48 h are not re-checked (`verified='too old'`). The 7 fills before 8 Dec were re-checked by hand and are all genuine.
+- The site shows void fills as "Void: data error" and leaves them out of the totals.
+
 ## Architecture
 - **`predict_winner_model` Lambda** (il-central-1, every 3 h at :05 UTC; `lambda_function.py`): `write_sweep_universe()` writes Firestore `meta/sweep_universe`.
   - Contents: matched games kicking off in the next 12 h, each with `uid`, names, `kick_ts` (UTC), `poly_slug`/`poly_title`, and per Winner outcome `o`: `cond` (conditionId), `token` (Yes token), `wf` (Winner margin-free probability) and `fee_rate`.

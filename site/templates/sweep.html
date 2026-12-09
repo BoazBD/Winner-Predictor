@@ -22,7 +22,7 @@
 <div class="kpis sw-kpis">
   <div class="kpi lead"><div class="k">{{ 'רווח' if he else 'Profit' }}</div><div class="v {{ sign(stats.pnl) }}">{{ money(stats.pnl) }}</div><div class="s">{{ stats.closed }} {{ 'עסקאות שנסגרו' if he else 'closed trades' }}</div></div>
   <div class="kpi"><div class="k">{{ 'תשואה' if he else 'Return' }}</div><div class="v {{ sign(stats.ret) }}">{{ stats.ret | pct(0) }}</div><div class="s">{{ 'על' if he else 'on' }} ${{ stats.staked | num(2) }} {{ 'שהושקעו' if he else 'spent' }}</div></div>
-  <div class="kpi"><div class="k">{{ 'קניות' if he else 'Buys' }}</div><div class="v">{{ stats.fills }}</div><div class="s">{{ stats.target }} {{ 'נמכרו ביעד' if he else 'sold at target' }}</div></div>
+  <div class="kpi"><div class="k">{{ 'קניות' if he else 'Buys' }}</div><div class="v">{{ stats.fills }}</div><div class="s">{{ stats.target }} {{ 'נמכרו ביעד' if he else 'sold at target' }}{% if stats.voided %} · {{ stats.voided }} void{% endif %}</div></div>
   <div class="kpi"><div class="k">{{ 'פקודות ממתינות' if he else 'Orders waiting' }}</div><div class="v">{{ status.orders or 0 }}</div><div class="s">{{ status.games_quoted or 0 }} {{ 'משחקים' if he else 'games' }}</div></div>
 </div>
 
@@ -68,6 +68,9 @@
             <span class="sub">{{ 'יעד' if he else 'target' }} {{ cents(r.T) }}{% if r.q_exit %} · {{ r.q_exit | num(0) }} {{ 'נמכרו' if he else 'sold' }}{% endif %}</span>
           {% elif r.state == 'held' %}
             <span class="badge b-wait">{{ 'מחכה לתוצאה' if he else 'Waiting for result' }}</span>
+          {% elif r.state == 'void' %}
+            <span class="badge b-void">Void: data error</span>
+            <span class="sub">Polymarket's corrected data shows no trade below our price, so this buy never happened</span>
           {% else %}
             <span class="big">{{ cents(r.sold_at) }}</span>
             <span class="sub">{% if r.state == 'target' %}{{ 'ביעד: המחיר שלפני הנפילה' if he else 'at target (pre-dump price)' }}{% elif r.state == 'result' %}{{ 'בתוצאת המשחק' if he else 'at the game result' }}{% else %}{{ 'לפני הפתיחה, המחיר לא חזר' if he else "before kickoff, price didn't recover" }}{% endif %}</span>

@@ -197,3 +197,95 @@ table.trades .badge { font-size: .78rem; }
   table.trades td.game { min-width: 0; }
   table.trades tbody tr:hover td { background: none; }
 }
+
+/* Real money page (/live) */
+.lx-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.lx-head p { margin: 0; }
+.lx-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: .9rem; white-space: nowrap; }
+.lx-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.lx-live .lx-dot { background: var(--good); box-shadow: 0 0 0 0 var(--good); animation: lx-pulse 2s infinite; }
+.lx-observe .lx-dot, .lx-exit_only .lx-dot { background: var(--warn-ink); }
+.lx-halt .lx-dot, .lx-stale .lx-dot { background: var(--bad); animation: none; }
+.lx-stale { border-color: var(--bad); }
+@keyframes lx-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 50%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .lx-live .lx-dot { animation: none; } }
+.lx-alert { background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: var(--radius); padding: 10px 16px; margin: 0 0 18px; }
+.lx-alert ul { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; }
+
+.lx-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 12px; margin-bottom: 20px; }
+.lx-main, .lx-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; min-width: 0; }
+.lx-main { display: flex; flex-direction: column; justify-content: center; }
+.lx-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.lx-k { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; }
+.lx-big { font-size: 2.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+.lx-sub, .lx-s { color: var(--muted); font-size: .82rem; }
+.lx-v { font-size: 1.4rem; font-weight: 650; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+.lx-of { color: var(--muted); font-size: .9rem; font-weight: 500; }
+.lx-meter { display: flex; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; gap: 2px; margin: 6px 0 6px; }
+.lx-meter span { display: block; height: 100%; }
+.m-ord { background: var(--series-1); }
+.m-pos { background: var(--series-2); }
+.lx-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.lx-legend span { white-space: nowrap; }
+.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
+
+.lx-cardhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.lx-cardhead h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.lx-count { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .8rem; }
+.lx-chart { position: relative; height: 260px; }
+.lx-chart-empty { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); color: var(--muted); font-size: .88rem; background: var(--surface); padding: 4px 10px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+
+.lx-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
+.lx-game { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.lx-game header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--surface-2); }
+.lx-gname { font-weight: 650; }
+.lx-gmeta { color: var(--muted); font-size: .82rem; }
+.lx-gusd { font-weight: 650; font-variant-numeric: tabular-nums; }
+.lx-orders { list-style: none; margin: 0; padding: 0; }
+.lx-order { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 8.5rem; gap: 4px 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--border); }
+.lx-what { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lx-side { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 2px 7px; border-radius: 6px; flex: none; }
+.lx-side.buy { background: var(--accent-soft); color: var(--accent-ink); }
+.lx-side.sell { background: var(--good-soft); color: var(--good); }
+.lx-token { font-weight: 600; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-terms { font-size: .88rem; font-variant-numeric: tabular-nums; }
+.lx-when { font-size: .82rem; text-align: right; }
+.lx-timer b { font-variant-numeric: tabular-nums; }
+.lx-bar { height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 5px; overflow: hidden; }
+.lx-bar span { display: block; height: 100%; background: var(--series-1); border-radius: 2px; transition: width 1s linear; }
+.lx-gfoot { padding: 9px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: .8rem; }
+.lx-gfoot b { color: var(--ink-2); }
+.lx-empty { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+.lx-next { list-style: none; margin: 4px 0 0; padding: 0; }
+.lx-next li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: .9rem; }
+.lx-ntime { font-weight: 600; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+
+.lx-life { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--grid); }
+.lx-life-title { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+.lx-track { position: relative; list-style: none; margin: 0 8px; padding: 0; height: 74px; }
+.lx-track::before { content: ""; position: absolute; left: 0; right: 0; top: 30px; height: 4px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--series-1) 0 58%, var(--series-2) 58% 100%); }
+.lx-track li { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; font-size: .76rem; width: 8rem; }
+.lx-track li b { font-size: .78rem; height: 20px; line-height: 20px; white-space: nowrap; }
+.lx-track li::after { content: ""; order: 1; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 3px solid var(--series-1); margin: 1px 0 4px; }
+.lx-track li span { order: 2; color: var(--muted); line-height: 1.25; }
+.lx-track li:first-child { transform: none; align-items: flex-start; text-align: left; }
+.lx-track li.ko { transform: translateX(-100%); align-items: flex-end; text-align: right; }
+.lx-track li:nth-child(3)::after, .lx-track li:nth-child(4)::after { border-color: var(--series-2); }
+.lx-track li.ko::after { background: var(--ink); border-color: var(--ink); }
+
+@media (max-width: 1000px) { .lx-hero { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .lx-tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .lx-tiles .lx-tile:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+  .lx-big { font-size: 2.2rem; }
+  .lx-chart { height: 220px; }
+  .lx-order { grid-template-columns: minmax(0, 1fr) auto; }
+  .lx-when { grid-column: 1 / -1; text-align: left; }
+  .lx-next li { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .lx-next li > :last-child { grid-column: 2; margin-top: -10px; font-size: .8rem; }
+  .lx-track { height: auto; margin: 0; padding-left: 18px; }
+  .lx-track::before { left: 5px; right: auto; top: 6px; bottom: 6px; width: 3px; height: auto; background: linear-gradient(180deg, var(--series-1) 0 66%, var(--series-2) 66% 100%); }
+  .lx-track li, .lx-track li:first-child, .lx-track li.ko { position: relative; left: 0 !important; transform: none; flex-direction: row; align-items: baseline; gap: 6px; width: auto; text-align: left; padding: 0 0 10px; }
+  .lx-track li::after { position: absolute; left: -18px; top: 3px; margin: 0; width: 9px; height: 9px; border-width: 2px; }
+}

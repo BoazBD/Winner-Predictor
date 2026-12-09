@@ -228,7 +228,7 @@ def closing_line(p):
     """Polymarket price of a paper bet's outcome at kickoff, and its closing-line value (CLV): what the share was worth
     at kickoff relative to what it cost (fee included). Average CLV > 0 over many bets = the bets beat the market;
     it needs far fewer bets than profit to tell."""
-    import polymarket as P
+    import poly_match as P
     try:
         tok = p.get("poly_token") or P.token_for_market(p["poly_market"])
         close = P.price_at(tok, _utc(p["match_time"]) + pd.Timedelta(minutes=1)) if tok else None
@@ -367,7 +367,7 @@ def winner_games(df):
 def team_names(games, dry):
     """Hebrew -> English team names (Firestore meta/team_names, one document). Names not seen before are translated
     by the LLM on Bedrock and saved, so each team is translated once. If Bedrock fails, matching runs on sound only."""
-    import polymarket as P
+    import poly_match as P
     ref = _db().collection("meta").document("team_names")
     names = ref.get().to_dict() or {}
     todo = sorted({(n, lg) for col in ("home", "away") for n, lg in zip(games[col], games.league) if n not in names})
@@ -400,7 +400,7 @@ def learn_names(x, dry, min_score=0.8):
 
 def poly_quotes(df, dry):
     """Winner games matched to Polymarket, in long form (one row per Winner outcome) with Polymarket prices."""
-    import polymarket as P
+    import poly_match as P
     poly = P.fetch_games(days=8)
     if poly.empty:                      # an empty answer is an API problem; without this every prediction would be deleted
         raise RuntimeError("Polymarket returned no soccer games")
@@ -447,7 +447,7 @@ def _tradable(x, run_ts):
 def move_candidates(q, moves, run_ts):
     """move_v1: Winner's probability rose by >= MOVE_MIN while Polymarket has not followed (moved <= MOVE_FOLLOW_MAX).
     Expected Polymarket probability = its price MOVE_HOURS ago + Winner's move; bet when that beats the cost."""
-    import polymarket as P
+    import poly_match as P
     x = _tradable(q.merge(moves, on=["unique_id", "outcome"]), run_ts)
     x = x[x.w_move >= MOVE_MIN].copy()
     if x.empty: return x
@@ -473,7 +473,7 @@ def paper_candidates(q, run_ts):
     return pd.concat(out) if out else pd.DataFrame()
 
 def run_polymarket(q, n_poly, n_games, df, run_ts, dry):
-    import polymarket as P
+    import poly_match as P
     res = dict(poly_games=n_poly, winner_games=n_games, matched=int(q.unique_id.nunique()) if len(q) else 0, min_ev=POLY_MIN_EV)
     if q.empty: return res
     moves = winner_moves(df)
@@ -524,7 +524,7 @@ def run_polymarket(q, n_poly, n_games, df, run_ts, dry):
 # longshot_v1 (research/edge): people overpay for longshots on Polymarket, so sell them. For every outcome priced
 # LS_LO..LS_HI within LS_HOURS of kickoff, a resting limit order sells its "Yes" share (= buys "No") at the mid rounded
 # up to the cent. The order counts as filled only when a real trade later went THROUGH that price before kickoff
-# (polymarket.max_yes_buy); a filled order becomes a paper bet against the outcome, unfilled orders are cancelled.
+# (poly_match.max_yes_buy); a filled order becomes a paper bet against the outcome, unfilled orders are cancelled.
 # Research (16k games, real trades): +2.7% / +3.9% / +5.3% per $ at risk in train / check / final-test periods;
 # no edge above 10c; timing within 72h does not matter.
 # ---------------------------------------------------------------------------------------------
@@ -532,7 +532,7 @@ LS_COL, LS_LO, LS_HI, LS_HOURS, LS_MAX_SPREAD = "longshot_orders", 0.02, 0.10, 1
 LS_TRUE = 0.65        # filled longshots sold at price a won 0.65*a of the time (train period): the model's probability
 
 def run_longshot(q, run_ts, dry, time_left=lambda: 1e9):
-    import polymarket as P
+    import poly_match as P
     if q.empty: return {}
     mid = (q.poly_bid + q.poly_ask) / 2
     x = q[(q.kick_local > run_ts) & (q.kick_local <= run_ts + pd.Timedelta(hours=LS_HOURS)) & mid.between(LS_LO, LS_HI)
