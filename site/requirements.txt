@@ -4,3 +4,4 @@ gunicorn==23.0.0
 google-cloud-firestore
 # time-zone database for zoneinfo (Israel time on the sweep tab), in case the base image lacks it
 tzdata
+Pillow==11.2.1

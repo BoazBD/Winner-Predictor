@@ -21,7 +21,7 @@
   {% for r in rows %}
     <tr>
       <td class="t">{{ r.kickoff | when }}</td>
-      <td class="match">{{ r.home }} – {{ r.away }}<span class="muted">{{ r.league }}</span></td>
+      <td class="match">{{ r.home }} vs {{ r.away }}<span class="muted">{{ r.league }}</span></td>
       <td class="pick-cell">{{ r.pick }}</td>
       <td class="n hide-sm">{{ r.winner_odds | num }}</td>
       <td class="n">{{ poly_cell(r) }}</td>
@@ -50,7 +50,7 @@
   <tbody>
   {% for r in rows %}
     <tr><td class="t">{{ r.kickoff | when }}</td>
-      <td class="match">{{ r.home }} – {{ r.away }}<span class="muted">{{ r.league }}</span></td>
+      <td class="match">{{ r.home }} vs {{ r.away }}<span class="muted">{{ r.league }}</span></td>
       <td class="pick-cell">{{ r.pick }}</td><td class="n">{{ r.odds | num }}</td>
       <td class="n hide-sm">{{ (r.p_model * 100) | pct(1, False) if r.p_model is not none else '–' }}</td>
       <td class="n">{{ (r.ev * 100) | pct if r.ev is not none else '–' }}</td>
@@ -139,7 +139,7 @@
 {% if picks %}
 <section class="card">
   <details class="more">
-    <summary>{{ t.winner_picks }} — {{ picks.stats.bets }} · {{ t.pnl }} {{ picks.stats.pnl | num(2, True) }} · {{ t.roi }} {{ picks.stats.roi | pct }}</summary>
+    <summary>{{ t.winner_picks }}: {{ picks.stats.bets }} bets · {{ t.pnl }} {{ picks.stats.pnl | num(2, True) }} · {{ t.roi }} {{ picks.stats.roi | pct }}</summary>
     <p class="muted small">The model's own picks, bet at Winner's odds (first time its rule fires). Shown for comparison with the Polymarket results above.</p>
     {% if picks.open %}<h3>{{ t.open }} ({{ picks.open | length }})</h3>{{ pick_table(picks.open) }}{% endif %}
     {% if picks.awaiting %}<h3>{{ t.awaiting }} ({{ picks.awaiting | length }})</h3>{{ pick_table(picks.awaiting) }}{% endif %}

@@ -58,7 +58,7 @@ gcloud run deploy "${SERVICE_NAME}" \
   --region="${GCP_REGION}" \
   --project="${GCP_PROJECT_ID}" \
   --service-account="${SERVICE_ACCOUNT}" \
-  --set-env-vars="FLASK_ENV=production,TZ=Asia/Jerusalem" \
+  --set-env-vars="FLASK_ENV=production,TZ=Asia/Jerusalem,SITE_URL=https://aisportbetter.com" \
   --allow-unauthenticated \
   --memory="${MEMORY_SIZE}" \
   --cpu="${CPU_COUNT}" \

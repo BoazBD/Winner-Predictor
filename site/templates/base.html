@@ -21,12 +21,12 @@
   <meta property="og:title" content="{{ self.title() }}">
   <meta property="og:description" content="{{ self.description() }}">
   <meta property="og:url" content="{{ links.canonical }}">
-  <meta property="og:image" content="{{ SITE_URL }}{{ url_for('static', filename='images/logo-hero.png') }}">
+  <meta property="og:image" content="{% block og_image %}{{ SITE_URL }}{{ url_for('static', filename='images/logo-hero.png') }}{% endblock %}">
   <meta property="og:locale" content="en_US">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
   <meta name="twitter:title" content="{{ self.title() }}">
   <meta name="twitter:description" content="{{ self.description() }}">
-  <meta name="twitter:image" content="{{ SITE_URL }}{{ url_for('static', filename='images/logo-hero.png') }}">
+  <meta name="twitter:image" content="{{ self.og_image() }}">
   <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@graph': [
     {'@type': 'WebSite', 'name': 'AI Sport Better', 'url': SITE_URL + '/', 'inLanguage': 'en',
      'description': SEO.en.dashboard[1]},
@@ -59,7 +59,7 @@
 </header>
 <main><div class="wrap">{% block content %}{% endblock %}</div></main>
 <footer><div class="wrap">
-  <span>{% if page == 'live' %}This page shows a real Polymarket account with real money. Odds: Winner · Prices: Polymarket.{% else %}Simulation only — no real money is bet. Odds: Winner · Prices: Polymarket.{% endif %}</span>
+  <span>{% if page == 'live' %}This page shows a real Polymarket account with real money. Odds: Winner · Prices: Polymarket.{% else %}Simulation only, no real money is bet. Odds: Winner · Prices: Polymarket.{% endif %}</span>
   <span>© {{ year }} AI Sport Better · <a href="https://www.linkedin.com/in/boaz-bar-david/" target="_blank" rel="noopener noreferrer">{{ 'צור קשר' if lang == 'he' else 'Contact us' }} (LinkedIn)</a></span>
 </div></footer>
 <script>

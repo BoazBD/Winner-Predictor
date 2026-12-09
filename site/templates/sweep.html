@@ -47,7 +47,7 @@
           <span class="sub">{{ r.filled | when('%a %d %b') }}{% if r.mins %} · {{ r.mins | round | int }} {{ 'דק׳ לפני המשחק' if he else 'min before kickoff' }}{% endif %}</span>
         </td>
         <td class="game" data-l="{{ 'משחק' if he else 'Game' }}">
-          <span class="big">{{ r.home }} – {{ r.away }}</span>
+          <span class="big">{{ r.home }} vs {{ r.away }}</span>
           <span class="sub">{{ 'פתיחה' if he else 'Kickoff' }} {{ r.kickoff | when('%a %d %b, %H:%M') }}{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}</span>
         </td>
         <td data-l="{{ 'מה קנינו' if he else 'What we bought' }}">
@@ -126,7 +126,7 @@
       <thead><tr><th>{{ t.kickoff }}</th><th>{{ 'משחק' if he else 'Game' }}</th><th>{{ 'קונים' if he else 'Buy' }}</th><th class="n">{{ 'מחיר עכשיו' if he else 'Price now' }}</th><th class="n">{{ 'ההצעה שלנו' if he else 'Our bid' }}</th><th class="n">{{ 'מניות ($1,000)' if he else 'Shares ($1,000)' }}</th></tr></thead>
       <tbody>
       {% for o in live %}
-        <tr><td class="t">{{ o.kickoff | when }}</td><td class="match">{{ o.home }} – {{ o.away }}</td><td>{{ o.token }}</td>
+        <tr><td class="t">{{ o.kickoff | when }}</td><td class="match">{{ o.home }} vs {{ o.away }}</td><td>{{ o.token }}</td>
           <td class="n">{{ cents(o.c) }}</td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.sm | num(0) }}</td></tr>
       {% endfor %}
       </tbody>
@@ -147,7 +147,7 @@
         shares real buyers bought above that price. Whatever is left 5 minutes before kickoff is sold 1¢ under the last real
         sale (fee paid); if there was none, it is held to the result.</li>
       <li><b>Expectations</b> (backtest, 16k games): about 3–7 buys a month, about +70% per $ spent, about $150–220 a month at
-        this size. This size needs $60–90k free at the busiest moments, hence the $1,000 version.</li>
+        this size. At its busiest this size needs $60–90k free, which is why there is a $1,000 version.</li>
     </ul>
   </details>
 </section>

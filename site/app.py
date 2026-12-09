@@ -39,7 +39,7 @@ MODELS = {
         description_he="קונה בפולימרקט כשההסתברות של Winner לתוצאה עלתה ב-3 נקודות או יותר ב-6 שעות ופולימרקט עוד לא הגיב (זז נקודה אחת לכל היותר)."),
     'longshot_v1': dict(
         label='Longshot seller', picks=None,
-        description="Bets AGAINST longshots: for every outcome priced 2–10¢ within 12 hours of kickoff it rests a "
+        description="Bets against longshots: for every outcome priced 2–10¢ within 12 hours of kickoff it rests a "
                     "limit order to buy the \"No\" share (no fee). Only orders that a real Polymarket trade went "
                     "through count as bets; the rest are cancelled at kickoff. \"Not X\" wins unless X happens.",
         description_he="מהמר נגד אנדרדוגים: לכל תוצאה שמחירה 2–10 סנט ב-12 השעות שלפני המשחק מוצבת פקודת לימיט לקניית "
@@ -63,8 +63,9 @@ SEO = {
         sweep=('Panic catcher: buying panic sales on Polymarket soccer',
                'A live paper-trading bot that rests deep buy orders before kickoff and catches panic sales on '
                'Polymarket soccer markets: every fill, exit and P&L.'),
-        live=('Panic catcher with real money',
-              'The Panic catcher trading a small real-money account on Polymarket: orders, fills, sales and profit.'),
+        live=('AI betting bot trading real money on Polymarket: live results',
+              'A live AI trading bot betting real money on Polymarket soccer: every open order, trade, win, loss and '
+              'its profit over time, updated every minute.'),
         insider=('Insider follower: copying wallets that see cancellations coming on Polymarket',
                  'A live paper-trading bot that copies a few Polymarket wallets with a strong record of betting the draw '
                  'or against a team shortly before a game is postponed or cancelled: every copy, price and result.'),
@@ -96,7 +97,7 @@ TEXT = {
     'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', live='Real money', news='Insider follower', title='Paper trading on Polymarket',
                subtitle="Every 3 hours each model scores the open Winner games that are also on Polymarket. When a "
                         "model's probability beats the Polymarket price (taker fee included) by 3%, the outcome is "
-                        "bought for 1 unit. Simulation only — no real money.",
+                        "bought for 1 unit. Simulation only, no real money is bet.",
                compare='Models compared', model='Model', bets='Bets', settled='Settled', won='Won', pnl='P&L',
                roi='ROI', clv='Avg CLV', open='Open', awaiting='Awaiting result', history='Settled bets',
                cum='Cumulative P&L (units)', min_ev='Min EV', all='All', kickoff='Kickoff', match='Match',
@@ -104,11 +105,11 @@ TEXT = {
                running='Running', none_open='No open bets.', none_settled='No settled bets yet.',
                winner_picks='Picks at Winner odds', void='Void', draw='Draw', updated='Updated',
                clv_help="Closing-line value: the Polymarket price at kickoff vs what the bet cost. Above 0 over many "
-                        "bets means the bets beat the market — it shows long before profit does.",
+                        "bets means the bets beat the market, and it shows long before profit does.",
                win_rate='Win rate', avg_odds='Avg odds', table='Table'),
     'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', live='כסף אמיתי', news='עוקב מקורבים', title='מסחר מדומה בפולימרקט',
                subtitle='כל 3 שעות כל מודל מעריך את משחקי Winner הפתוחים שקיימים גם בפולימרקט. כשההסתברות של המודל '
-                        'עולה על מחיר פולימרקט (כולל עמלה) ב-3%, התוצאה "נקנית" ביחידה אחת. סימולציה בלבד — ללא כסף אמיתי.',
+                        'עולה על מחיר פולימרקט (כולל עמלה) ב-3%, התוצאה "נקנית" ביחידה אחת. סימולציה בלבד, ללא כסף אמיתי.',
                compare='השוואת מודלים', model='מודל', bets='הימורים', settled='הוכרעו', won='זכו', pnl='רווח/הפסד',
                roi='תשואה', clv='CLV ממוצע', open='פתוחים', awaiting='ממתינים לתוצאה', history='הימורים שהוכרעו',
                cum='רווח/הפסד מצטבר (יחידות)', min_ev='EV מינימלי', all='הכל', kickoff='שעת פתיחה', match='משחק',
@@ -124,7 +125,12 @@ TEXT = {
 def one_url_per_page():
     """Each page has exactly one address. The site is English only (Hebrew was removed on 2026-12-07): any lang=
     parameter (old Hebrew links included) and empty filters are redirected permanently to the plain address, so search
-    engines see no duplicates ("Alternate page with proper canonical tag" in Search Console)."""
+    engines see no duplicates ("Alternate page with proper canonical tag" in Search Console).
+    The bare Cloud Run address (*.run.app) is sent to the real domain; requests that come through Cloudflare (CF-Ray
+    header) are never redirected, whatever Host they carry, so the domain itself can't loop."""
+    if request.host.endswith('.run.app') and 'CF-Ray' not in request.headers and request.path != '/health' \
+            and not SITE_URL.endswith('.run.app'):
+        return redirect(SITE_URL + request.full_path.rstrip('?'), code=301)
     args = request.args.to_dict()
     clean = {k: v for k, v in args.items() if v not in ('', None) and k != 'lang'}
     if clean != args:
@@ -289,6 +295,26 @@ def game(game_id):
     return (html, 200) if g else (html, 404)     # a game leaves the list at kickoff: tell search engines it is gone
 
 
+_OG_MEMO = {}
+
+
+@app.route('/og/game/<game_id>.png')
+def game_image(game_id):
+    """Share-preview picture of a game page (og.py), redrawn when the 3-hourly prediction changes."""
+    cache = get_cache()
+    item = next((p for p in cache.get('all_predictions', []) if p.get('id') == game_id), None) if cache.ready else None
+    if not item:
+        return redirect(url_for('static', filename='images/logo-hero.png'), code=302)
+    key = (game_id, str(item.get('prediction_timestamp')))
+    if key not in _OG_MEMO:
+        import og
+        g = _view(item, _lang(), cache.get('team_names', {}))
+        if len(_OG_MEMO) > 600:
+            _OG_MEMO.clear()
+        _OG_MEMO[key] = og.game_card(g['home'], g['away'], g['league'], g['kickoff'], g['prob'], g['odds'], g['picked'])
+    return Response(_OG_MEMO[key], mimetype='image/png', headers={'Cache-Control': 'public, max-age=3600'})
+
+
 @app.route('/all')
 def games():
     cache = get_cache()
@@ -451,7 +477,7 @@ def live():
     for r in closed:
         run += r['pnl'] or 0.0
         points.append(dict(x=(r['closed_ts'] or r['fill_ts']) * 1000, y=round(run, 2), d=round(r['pnl'] or 0.0, 2),
-                           label=f"{r['home']} – {r['away']} · {r['token']}"))
+                           label=f"{r['home']} vs {r['away']}: {r['token']}"))
     points.append(dict(x=now_ts * 1000, y=round(run, 2), label='Now'))
     spent = sum(r['cost'] for r in closed)
     stats = dict(pnl=run, closed=len(closed), spent=spent, ret=100 * run / spent if spent else None,
@@ -521,6 +547,12 @@ def cache_status():
     return get_cache().info()
 
 
+@app.route('/robots.txt')
+def robots():
+    """Every crawler may read everything; points them to the sitemap."""
+    return Response(f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n", mimetype='text/plain')
+
+
 @app.route('/sitemap.xml')
 def sitemap():
     """Every public page, including a page per open game (English only)."""
@@ -528,7 +560,7 @@ def sitemap():
     if not cache.ready:
         return Response('loading', 503, {'Retry-After': '30'})
     now = datetime.now(ISRAEL_TZ).strftime('%Y-%m-%d')
-    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'about')]
+    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'live', 'about')]
     for p in cache.get('all_predictions', []):
         if p.get('id'):
             ts = p.get('prediction_timestamp')

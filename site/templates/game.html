@@ -2,6 +2,8 @@
 {% block title %}{{ seo[0] if seo else t.games }}{% endblock %}
 {% block description %}{{ seo[1] if seo else SEO[lang].games[1] }}{% endblock %}
 {% block robots %}{% if not g %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block og_image %}{% if g %}{{ SITE_URL }}{{ url_for('game_image', game_id=game_id) }}{% else %}{{ SITE_URL }}{{ url_for('static', filename='images/logo-hero.png') }}{% endif %}{% endblock %}
+{% block twitter_card %}{{ 'summary_large_image' if g else 'summary' }}{% endblock %}
 {% block jsonld %}{% if jsonld %}<script type="application/ld+json">{{ jsonld | tojson }}</script>{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('games', lang=hl) }}">← {{ t.games }}</a></p>
@@ -10,7 +12,7 @@
 {% else %}
 <div class="intro">
   <div>
-    <h1>{{ g.home }} – {{ g.away }}</h1>
+    <h1>{{ g.home }} vs {{ g.away }}</h1>
     <p>{{ g.league }} · {{ t.kickoff }} {{ g.kickoff | when('%a %d %b %Y, %H:%M') }} · <span class="muted">ID {{ g.id }}</span></p>
   </div>
 </div>

@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ SEO.en.live[0] }}{% endblock %}
 {% block description %}{{ SEO.en.live[1] }}{% endblock %}
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
 {% macro cents(x) %}{% if x is none %}–{% else %}{{ ((x * 100) | round(1)) | string | replace('.0', '') }}¢{% endif %}{% endmacro %}
@@ -99,7 +98,7 @@
     {% if plan %}
     <div class="table-wrap"><table>
       <thead><tr><th>Kickoff</th><th>Game</th><th>Buy</th><th class="n">Price</th><th class="n">Shares</th><th class="n">Cost</th></tr></thead>
-      <tbody>{% for o in plan %}<tr><td class="t">{{ o.kickoff | when('%H:%M') }}</td><td>{{ o.home }} – {{ o.away }}</td><td><span class="chip">{{ o.token }}</span></td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.q | num(0) }}</td><td class="n">${{ o.usd | num(2) }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for o in plan %}<tr><td class="t">{{ o.kickoff | when('%H:%M') }}</td><td>{{ o.home }} vs {{ o.away }}</td><td><span class="chip">{{ o.token }}</span></td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.q | num(0) }}</td><td class="n">${{ o.usd | num(2) }}</td></tr>{% endfor %}</tbody>
     </table></div>
     {% endif %}
   {% elif book %}
@@ -108,7 +107,7 @@
       <article class="lx-game">
         <header>
           <div>
-            <div class="lx-gname">{{ g.home }} – {{ g.away }}</div>
+            <div class="lx-gname">{{ g.home }} vs {{ g.away }}</div>
             <div class="lx-gmeta">Kickoff {{ g.kick_ts | ts_when('%H:%M') }} · <span data-until="{{ g.kick_ts }}" data-fmt="long">{{ g.kick_ts | ts_when('%a %d %b') }}</span></div>
           </div>
           {% if g.usd %}<div class="lx-gusd">${{ g.usd | num(2) }}</div>{% endif %}
@@ -134,7 +133,7 @@
           </li>
         {% endfor %}
         </ul>
-        <footer class="lx-gfoot">Buys renew themselves every ~15 min until <b>{{ g.stop_ts | ts_when('%H:%M') }}</b> (14 min before kickoff), then stop for this game.</footer>
+        <footer class="lx-gfoot">A fresh buy order goes up about every 15 minutes until <b>{{ g.stop_ts | ts_when('%H:%M') }}</b> (14 min before kickoff), then stop for this game.</footer>
       </article>
     {% endfor %}
     </div>
@@ -145,7 +144,7 @@
       <span class="muted">Coming up next. From 3 h before kickoff the bot can buy, but only when a game's prices leave room for a deep bid that's still below Winner's fair odds, so many games get no orders at all.</span>
       <ul class="lx-next">
         {% for u in upcoming %}
-        <li><span class="lx-ntime">{% if u.start_ts <= now_ts + 60 %}watching{% else %}from {{ u.start_ts | ts_when('%H:%M') }}{% endif %}</span><span>{{ u.home }} – {{ u.away }}</span><span class="muted">kickoff {{ u.kick_ts | ts_when('%a %H:%M') }}</span></li>
+        <li><span class="lx-ntime">{% if u.start_ts <= now_ts + 60 %}watching{% else %}from {{ u.start_ts | ts_when('%H:%M') }}{% endif %}</span><span>{{ u.home }} vs {{ u.away }}</span><span class="muted">kickoff {{ u.kick_ts | ts_when('%a %H:%M') }}</span></li>
         {% endfor %}
       </ul>
       {% else %}<span class="muted">No matched games in the next 12 hours.</span>{% endif %}
@@ -157,7 +156,7 @@
     <div class="lx-life-title">When orders are placed and cancelled</div>
     <ol class="lx-track">
       <li style="left: 0%"><b>3 h before kickoff</b><span>first buy orders</span></li>
-      <li style="left: 29%"><b>every ~15 min</b><span>each buy cancels itself and is re-placed</span></li>
+      <li style="left: 29%"><b>every 15 min or so</b><span>each buy expires and a new one replaces it</span></li>
       <li style="left: 58%"><b>14 min before</b><span>last buys cancel</span></li>
       <li style="left: 80%"><b>5 min before</b><span>sell what's left</span></li>
       <li style="left: 100%" class="ko"><b>Kickoff</b><span>leftovers wait for the result</span></li>
@@ -175,7 +174,7 @@
     {% for r in rows %}
       <tr>
         <td data-l="Bought"><span class="big">{{ r.bought | when('%H:%M') }}</span><span class="sub">{{ r.bought | when('%a %d %b') }}</span></td>
-        <td class="game" data-l="Game"><span class="big">{{ r.home }} – {{ r.away }}</span><span class="sub"><span class="chip">{{ r.token }}</span> · kickoff {{ r.kickoff | when('%H:%M') }}</span></td>
+        <td class="game" data-l="Game"><span class="big">{{ r.home }} vs {{ r.away }}</span><span class="sub"><span class="chip">{{ r.token }}</span> · kickoff {{ r.kickoff | when('%H:%M') }}</span></td>
         <td data-l="Shares"><span class="big">{{ r.q | num(0) }}</span><span class="sub">${{ r.cost | num(2) }}</span></td>
         <td class="n" data-l="Paid"><span class="big">{{ cents(r.avg) }}</span></td>
         <td class="n" data-l="Sold">
@@ -204,7 +203,7 @@
         Polymarket, sized for the budget (${{ budget | num(0) }}, {{ (control.shares_per_order or 0) | num(0) }} shares per
         order, nearest games and "doesn't win" shares first).</li>
       <li><b>Only its own orders:</b> the account also holds the owner's own bets. The bot only touches orders it placed.</li>
-      <li><b>Buys clean themselves up:</b> each buy expires on its own within 15 minutes, so if the bot stops nothing stays on the book.</li>
+      <li><b>Buys expire on their own:</b> every buy order ends within 15 minutes, so if the bot stops, nothing is left on the book.</li>
       <li><b>Selling:</b> after a buy the shares are offered at the price from before the panic. What's left 5 minutes
         before kickoff is sold, never below the middle price minus 5¢; anything unsold waits for the result.</li>
       <li><b>Safety:</b> losing ${{ (control.daily_loss_limit_usd or 0) | num(0) }} in a day switches it to "selling only".</li>
