@@ -20,7 +20,7 @@
   <h2>{{ tr('Every prediction run', 'כל הרצות התחזית') }} ({{ g.history | length }})</h2>
   <p class="muted small">{{ tr("Winner's odds and the value model's probability and EV at each 3-hourly run, newest first.", 'היחסים של Winner וההסתברות וה-EV של מודל הערך בכל הרצה (כל 3 שעות), מהחדשה לישנה.') }}</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>{{ tr('Run', 'הרצה') }}</th><th class="n">{{ tr('Odds', 'יחסים') }} 1 · X · 2</th><th class="n">{{ t.p }} 1 · X · 2</th><th class="n">{{ t.ev }} 1 · X · 2</th></tr></thead>
+    <thead><tr><th>{{ tr('Run', 'הרצה') }}</th><th class="h3"><span class="h3l">{{ tr('Odds', 'יחסים') }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3"><span class="h3l">{{ t.p }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3"><span class="h3l">{{ t.ev }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th></tr></thead>
     <tbody>
     {% for h in g.history %}
       {% set flagged = h.flagged_sides or [] %}

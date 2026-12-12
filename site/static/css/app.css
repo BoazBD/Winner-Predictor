@@ -137,6 +137,8 @@ details.more[open] > summary::before { content: "▾ "; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .ev-pos { color: var(--good); font-weight: 600; }
 .cell3 { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 6px; text-align: end; font-variant-numeric: tabular-nums; }
+th.h3 { vertical-align: bottom; }
+th.h3 .h3l { display: block; text-align: center; margin-bottom: 2px; }
 .cell3 .hit { background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; border-radius: 6px; padding: 0 4px; }
 .pager { display: flex; gap: 6px; justify-content: center; margin-top: 14px; align-items: center; }
 

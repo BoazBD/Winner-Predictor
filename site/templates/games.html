@@ -26,7 +26,7 @@
   {% if rows %}
   <div class="table-wrap"><table>
     <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th>
-      <th class="n">{{ tr('Odds', 'יחסים') }} 1 · X · 2</th><th class="n hide-sm">{{ t.p }} 1 · X · 2</th><th class="n">{{ t.ev }} 1 · X · 2</th></tr></thead>
+      <th class="h3"><span class="h3l">{{ tr('Odds', 'יחסים') }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3 hide-sm"><span class="h3l">{{ t.p }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3"><span class="h3l">{{ t.ev }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
