@@ -10,8 +10,8 @@
 | field | meaning |
 |---|---|
 | `mode` | `live`: full trading. `observe`: logs in, reads the account, shows the orders it *would* place (`meta/live_status.result.plan`), sends nothing. `off` / `exit_only`: cancel our buys, no new buys, keep selling what we hold. `halt`: emergency stop, cancels every order of ours (sells too) and sends nothing. |
-| `budget_usd` | Most money in our buy orders plus held shares (cost). Start: 50. |
-| `shares_per_order` | Shares per order (whole orders are handed out until the budget is used). Start: 15. |
+| `budget_usd` | Most money in our buy orders plus held shares (cost). Started at 50; 1000 since 2026-12-13. |
+| `shares_per_order` | Shares per order (whole orders are handed out until the budget is used). Started at 15; 50 since 2026-12-13. |
 | `daily_loss_limit_usd` | If positions closed today (Israel time) lost this much, the bot sets `mode=exit_only` itself and writes `reason`. |
 
 ## Only our own orders
@@ -71,8 +71,8 @@ The account also holds the owner's own bets and open orders.
   - a failed sale re-opening, taker proceeds, a failed registration and a timed-out placement adopted.
 - **Rollout:**
   1. `observe` (check the login, cash, approvals and planned orders);
-  2. `live` with $50 for about a week, comparing every real fill with the paper one;
-  3. raise `budget_usd`.
+  2. `live` with $50 (2026-12-09 to 12-13: no fills, the paper bot had none either), comparing every real fill with the paper one;
+  3. raise `budget_usd`: $1,000, 50 shares per order, daily loss limit $100 since 2026-12-13 (owner's choice).
 
 ## Second review (2026-12-09)
 No regressions. Fixes made after it:

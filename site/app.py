@@ -596,6 +596,12 @@ def pct(x, digits=1, signed=True):
     return f"{x:+.{digits}f}%" if signed else f"{x:.{digits}f}%"
 
 
+@app.template_filter('usd')
+def usd(x, digits=2):
+    """Dollar amount with thousands separators: 1000 -> 1,000.00."""
+    return '–' if x is None else f"{x:,.{digits}f}"
+
+
 @app.template_filter('num')
 def num(x, digits=2, signed=False):
     if x is None:

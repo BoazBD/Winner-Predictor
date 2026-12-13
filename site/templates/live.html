@@ -4,7 +4,7 @@
 
 {% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
 {% macro cents(x) %}{% if x is none %}–{% else %}{{ ((x * 100) | round(1)) | string | replace('.0', '') }}¢{% endif %}{% endmacro %}
-{% macro money(x) %}{% if x is none %}–{% else %}{{ '+' if x > 0 else ('−' if x < 0 else '') }}${{ (x | abs) | num(2) }}{% endif %}{% endmacro %}
+{% macro money(x) %}{% if x is none %}–{% else %}{{ '+' if x > 0 else ('−' if x < 0 else '') }}${{ (x | abs) | usd(2) }}{% endif %}{% endmacro %}
 
 {% block content %}
 {% if he %}
@@ -28,7 +28,7 @@
 <div class="lx-head">
   <div>
     <h1>{{ tr('Real money AI trading bot', 'בוט מסחר AI בכסף אמיתי') }}</h1>
-    <p class="muted">{{ tr('The Panic catcher with a real Polymarket account:', 'תופס הפאניקה עם חשבון פולימרקט אמיתי:') }} {{ tr('budget', 'תקציב') }} ${{ budget | num(0) }}, {{ tr('live since', 'פעיל מאז') }} {{ live_start | when('%d %b %Y') }}.</p>
+    <p class="muted">{{ tr('The Panic catcher with a real Polymarket account:', 'תופס הפאניקה עם חשבון פולימרקט אמיתי:') }} {{ tr('budget', 'תקציב') }} ${{ budget | usd(0) }}, {{ tr('live since', 'פעיל מאז') }} {{ live_start | when('%d %b %Y') }}.</p>
   </div>
   <div class="lx-pill lx-{{ mode }}{% if stale and mode != 'off' %} lx-stale{% endif %}" title="{{ notes.get(mode, '') }}">
     <span class="lx-dot" aria-hidden="true"></span>
@@ -57,7 +57,7 @@
     <div class="lx-k">{{ tr('Total profit', 'רווח כולל') }}</div>
     <div class="lx-big {{ sign(stats.pnl) }}">{{ money(stats.pnl) if stats.pnl else '$0.00' }}</div>
     <div class="lx-sub">
-      {% if stats.closed %}{% if he %}{{ stats.closed }} עסקאות שנסגרו · {{ stats.wins }} ברווח{% else %}{{ stats.closed }} finished trade{{ 's' if stats.closed != 1 }} · {{ stats.wins }} won{% endif %}{% if stats.ret is not none %} · {{ stats.ret | pct(0) }} {{ tr('on', 'על') }} ${{ stats.spent | num(2) }}{% endif %}
+      {% if stats.closed %}{% if he %}{{ stats.closed }} עסקאות שנסגרו · {{ stats.wins }} ברווח{% else %}{{ stats.closed }} finished trade{{ 's' if stats.closed != 1 }} · {{ stats.wins }} won{% endif %}{% if stats.ret is not none %} · {{ stats.ret | pct(0) }} {{ tr('on', 'על') }} ${{ stats.spent | usd(2) }}{% endif %}
       {% else %}{{ tr('No finished trades yet. Panic sales come a few times a month.', 'עוד אין עסקאות שנסגרו. מכירות בהלה קורות כמה פעמים בחודש.') }}{% endif %}
     </div>
   </div>
@@ -65,15 +65,15 @@
     <div class="lx-tile">
       <div class="lx-k">{{ tr('Today', 'היום') }}</div>
       <div class="lx-v {{ sign(status.today_pnl) }}">{{ money(status.today_pnl) if status.today_pnl else '$0.00' }}</div>
-      <div class="lx-s">{{ tr('loss limit', 'מגבלת הפסד') }} ${{ (control.daily_loss_limit_usd or 0) | num(0) }}</div>
+      <div class="lx-s">{{ tr('loss limit', 'מגבלת הפסד') }} ${{ (control.daily_loss_limit_usd or 0) | usd(0) }}</div>
     </div>
     <div class="lx-tile">
       <div class="lx-k">{{ tr('Budget in use', 'תקציב בשימוש') }}</div>
-      <div class="lx-v">${{ used | num(2) }}<span class="lx-of"> / ${{ budget | num(0) }}</span></div>
-      <div class="lx-meter" role="img" aria-label="${{ used | num(2) }} / ${{ budget | num(0) }}">
+      <div class="lx-v">${{ used | usd(2) }}<span class="lx-of"> / ${{ budget | usd(0) }}</span></div>
+      <div class="lx-meter" role="img" aria-label="${{ used | usd(2) }} / ${{ budget | usd(0) }}">
         <span class="m-ord" style="width: {{ [100 * (status.resting_buy_usd or 0) / budget, 100] | min if budget else 0 }}%"></span><span class="m-pos" style="width: {{ [100 * (status.positions_cost or 0) / budget, 100] | min if budget else 0 }}%"></span>
       </div>
-      <div class="lx-s lx-legend"><span><i class="sw m-ord"></i>{{ tr('orders', 'פקודות') }} ${{ (status.resting_buy_usd or 0) | num(2) }}</span><span><i class="sw m-pos"></i>{{ tr('shares', 'מניות') }} ${{ (status.positions_cost or 0) | num(2) }}</span></div>
+      <div class="lx-s lx-legend"><span><i class="sw m-ord"></i>{{ tr('orders', 'פקודות') }} ${{ (status.resting_buy_usd or 0) | usd(2) }}</span><span><i class="sw m-pos"></i>{{ tr('shares', 'מניות') }} ${{ (status.positions_cost or 0) | usd(2) }}</span></div>
     </div>
     <div class="lx-tile">
       <div class="lx-k">{{ tr('Holding', 'מחזיקים') }}</div>
@@ -99,7 +99,7 @@
 <section class="card">
   <div class="lx-cardhead">
     <h2>{{ tr('Open orders', 'פקודות פתוחות') }}{% if n_orders %} <span class="lx-count">{{ n_orders }}</span>{% endif %}</h2>
-    {% if n_orders %}<span class="muted small">${{ (status.resting_buy_usd or 0) | num(2) }} {{ tr('waiting in buy orders', 'ממתינים בפקודות קנייה') }}</span>{% endif %}
+    {% if n_orders %}<span class="muted small">${{ (status.resting_buy_usd or 0) | usd(2) }} {{ tr('waiting in buy orders', 'ממתינים בפקודות קנייה') }}</span>{% endif %}
   </div>
 
   {% if mode == 'observe' %}
@@ -107,7 +107,7 @@
     {% if plan %}
     <div class="table-wrap"><table>
       <thead><tr><th>{{ tr('Kickoff', 'פתיחה') }}</th><th>{{ tr('Game', 'משחק') }}</th><th>{{ tr('Buy', 'קנייה') }}</th><th class="n">{{ tr('Price', 'מחיר') }}</th><th class="n">{{ tr('Shares', 'מניות') }}</th><th class="n">{{ tr('Cost', 'עלות') }}</th></tr></thead>
-      <tbody>{% for o in plan %}<tr><td class="t">{{ o.kickoff | when('%H:%M') }}</td><td>{{ o.home }} {{ tr('vs', 'נגד') }} {{ o.away }}</td><td><span class="chip">{{ o.token }}</span></td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.q | num(0) }}</td><td class="n">${{ o.usd | num(2) }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for o in plan %}<tr><td class="t">{{ o.kickoff | when('%H:%M') }}</td><td>{{ o.home }} {{ tr('vs', 'נגד') }} {{ o.away }}</td><td><span class="chip">{{ o.token }}</span></td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.q | num(0) }}</td><td class="n">${{ o.usd | usd(2) }}</td></tr>{% endfor %}</tbody>
     </table></div>
     {% endif %}
   {% elif book %}
@@ -119,7 +119,7 @@
             <div class="lx-gname">{{ g.home }} {{ tr('vs', 'נגד') }} {{ g.away }}</div>
             <div class="lx-gmeta">{{ tr('Kickoff', 'פתיחה') }} {{ g.kick_ts | ts_when('%H:%M') }} · <span data-until="{{ g.kick_ts }}" data-fmt="long">{{ g.kick_ts | ts_when('%a %d %b') }}</span></div>
           </div>
-          {% if g.usd %}<div class="lx-gusd">${{ g.usd | num(2) }}</div>{% endif %}
+          {% if g.usd %}<div class="lx-gusd">${{ g.usd | usd(2) }}</div>{% endif %}
         </header>
         <ul class="lx-orders">
         {% for o in g.orders %}
@@ -128,7 +128,7 @@
               <span class="lx-side {{ 'buy' if o.buy else 'sell' }}">{{ tr('Buy', 'קנייה') if o.buy else tr('Sell', 'מכירה') }}</span>
               <span class="lx-token">{{ o.token }}</span>
             </div>
-            <div class="lx-terms"><b>{{ o.left | num(0) }}</b> {{ tr('shares at', 'מניות ב-') }} <b>{{ cents(o.price) }}</b>{% if o.buy %} <span class="muted">= ${{ o.usd | num(2) }}</span>{% endif %}{% if o.matched %} <span class="muted">· {{ o.matched | num(0) }} {{ tr('filled', 'מולאו') }}</span>{% endif %}</div>
+            <div class="lx-terms"><b>{{ o.left | num(0) }}</b> {{ tr('shares at', 'מניות ב-') }} <b>{{ cents(o.price) }}</b>{% if o.buy %} <span class="muted">= ${{ o.usd | usd(2) }}</span>{% endif %}{% if o.matched %} <span class="muted">· {{ o.matched | num(0) }} {{ tr('filled', 'מולאו') }}</span>{% endif %}</div>
             <div class="lx-when">
               {% if o.buy and o.expires_ts %}
                 <div class="lx-timer"><span class="muted">{{ tr('cancels in', 'מתבטלת בעוד') }}</span> <b data-until="{{ o.expires_ts - 60 }}">{{ (o.expires_ts - 60) | ts_when('%H:%M') }}</b></div>
@@ -184,7 +184,7 @@
       <tr>
         <td data-l="{{ tr('Bought', 'נקנה') }}"><span class="big">{{ r.bought | when('%H:%M') }}</span><span class="sub">{{ r.bought | when('%a %d %b') }}</span></td>
         <td class="game" data-l="{{ tr('Game', 'משחק') }}"><span class="big">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}</span><span class="sub"><span class="chip">{{ r.token }}</span> · {{ tr('kickoff', 'פתיחה') }} {{ r.kickoff | when('%H:%M') }}</span></td>
-        <td data-l="{{ tr('Shares', 'מניות') }}"><span class="big">{{ r.q | num(0) }}</span><span class="sub">${{ r.cost | num(2) }}</span></td>
+        <td data-l="{{ tr('Shares', 'מניות') }}"><span class="big">{{ r.q | num(0) }}</span><span class="sub">${{ r.cost | usd(2) }}</span></td>
         <td class="n" data-l="{{ tr('Paid', 'שולם') }}"><span class="big">{{ cents(r.avg) }}</span></td>
         <td class="n" data-l="{{ tr('Sold', 'נמכר') }}">
           {% if r.status == 'open' %}<span class="badge b-open">{{ tr('Selling', 'במכירה') }}</span><span class="sub">{{ tr('at', 'ב-') }} {{ cents(r.T) }}{% if r.sold %} · {{ r.sold | num(0) }} {{ tr('sold', 'נמכרו') }}{% endif %}</span>
@@ -210,24 +210,24 @@
 {% if he %}
     <ul class="small">
       <li><b>אותו כלל כמו בסימולציה:</b> כל דקה הבוט מעתיק לפולימרקט את מחירי הקנייה העמוקים של תופס הפאניקה המדומה,
-        בגודל שמתאים לתקציב (${{ budget | num(0) }}, {{ (control.shares_per_order or 0) | num(0) }} מניות לפקודה, קודם
+        בגודל שמתאים לתקציב (${{ budget | usd(0) }}, {{ (control.shares_per_order or 0) | num(0) }} מניות לפקודה, קודם
         המשחקים הקרובים ומניות ה"לא מנצחת").</li>
       <li><b>רק הפקודות שלו:</b> בחשבון יש גם הימורים פרטיים של הבעלים. הבוט נוגע רק בפקודות שהוא עצמו הציב.</li>
       <li><b>קניות פגות לבד:</b> כל פקודת קנייה מסתיימת תוך 15 דקות, כך שאם הבוט נעצר, לא נשאר כלום בספר הפקודות.</li>
       <li><b>מכירה:</b> אחרי קנייה המניות מוצעות במחיר שהיה לפני הבהלה. מה שנשאר 5 דקות לפני הפתיחה נמכר, אף פעם לא מתחת
         למחיר האמצע פחות 5 סנט; מה שלא נמכר מחכה לתוצאה.</li>
-      <li><b>בטיחות:</b> הפסד של ${{ (control.daily_loss_limit_usd or 0) | num(0) }} ביום מעביר אותו ל"מכירה בלבד".</li>
+      <li><b>בטיחות:</b> הפסד של ${{ (control.daily_loss_limit_usd or 0) | usd(0) }} ביום מעביר אותו ל"מכירה בלבד".</li>
     </ul>
     {% else %}
     <ul class="small">
       <li><b>Same rule as the simulation:</b> every minute the bot copies the simulated Panic catcher's deep buy prices to
-        Polymarket, sized for the budget (${{ budget | num(0) }}, {{ (control.shares_per_order or 0) | num(0) }} shares per
+        Polymarket, sized for the budget (${{ budget | usd(0) }}, {{ (control.shares_per_order or 0) | num(0) }} shares per
         order, nearest games and "doesn't win" shares first).</li>
       <li><b>Only its own orders:</b> the account also holds the owner's own bets. The bot only touches orders it placed.</li>
       <li><b>Buys expire on their own:</b> every buy order ends within 15 minutes, so if the bot stops, nothing is left on the book.</li>
       <li><b>Selling:</b> after a buy the shares are offered at the price from before the panic. What's left 5 minutes
         before kickoff is sold, never below the middle price minus 5¢; anything unsold waits for the result.</li>
-      <li><b>Safety:</b> losing ${{ (control.daily_loss_limit_usd or 0) | num(0) }} in a day switches it to "selling only".</li>
+      <li><b>Safety:</b> losing ${{ (control.daily_loss_limit_usd or 0) | usd(0) }} in a day switches it to "selling only".</li>
     </ul>
     {% endif %}
   </details>
@@ -270,7 +270,7 @@
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const el = document.getElementById('pnl');
   const pts = {{ points | tojson }};
-  const fmt = v => (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  const fmt = v => (v > 0 ? '+$' : v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const crosshair = { id: 'crosshair', afterDatasetsDraw(c) {
     const a = c.tooltip && c.tooltip.getActiveElements();
     if (!a || !a.length) return;
