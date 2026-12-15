@@ -24,17 +24,27 @@
   </form>
 
   {% if rows %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th>
-      <th class="h3"><span class="h3l">{{ tr('Odds', 'יחסים') }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3 hide-sm"><span class="h3l">{{ t.p }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3"><span class="h3l">{{ t.ev }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th></tr></thead>
+  {% set lbl = [tr('1', '1'), tr('X', 'X'), tr('2', '2')] %}
+  <div class="table-wrap"><table class="gt">
+    <thead>
+      <tr class="gt-top">
+        <th rowspan="2" class="gt-low">{{ t.kickoff }}</th><th rowspan="2" class="gt-low">{{ t.match }}</th>
+        <th colspan="3" class="gt-grp">{{ tr('Winner odds', 'יחסי Winner') }}</th>
+        <th colspan="3" class="gt-grp hide-sm">{{ tr('AI chance', 'סיכוי AI') }}</th>
+        <th colspan="3" class="gt-grp">{{ tr('Value (EV)', 'ערך (EV)') }}</th>
+      </tr>
+      <tr class="gt-sub">
+        {% for g in range(3) %}{% for l in lbl %}<th class="gt-n{{ ' gt-first' if loop.first }}{{ ' hide-sm' if g == 1 }}">{{ l }}</th>{% endfor %}{% endfor %}
+      </tr>
+    </thead>
     <tbody>
     {% for r in rows %}
       <tr>
         <td class="t">{{ r.kickoff | when }}</td>
         <td class="match"><a href="{{ url_for('game', game_id=r.id, lang=hl) }}">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}</a><span class="muted">{{ r.league }}</span></td>
-        <td><div class="cell3">{% for o in r.odds %}<span>{{ o | num }}</span>{% endfor %}</div></td>
-        <td class="hide-sm"><div class="cell3">{% for p in r.prob %}<span>{{ (p * 100) | pct(0, False) if p is not none else '–' }}</span>{% endfor %}</div></td>
-        <td><div class="cell3">{% for e in r.ev %}<span class="{{ 'hit' if r.picked[loop.index0] }}">{{ (e * 100) | pct(0) if e is not none else '–' }}</span>{% endfor %}</div></td>
+        {% for o in r.odds %}<td class="gt-n{{ ' gt-first' if loop.first }}">{{ o | num }}</td>{% endfor %}
+        {% for p in r.prob %}<td class="gt-n hide-sm{{ ' gt-first' if loop.first }}">{{ (p * 100) | pct(0, False) if p is not none else '–' }}</td>{% endfor %}
+        {% for e in r.ev %}<td class="gt-n{{ ' gt-first' if loop.first }}">{% if r.picked[loop.index0] %}<span class="hit">{% endif %}{{ (e * 100) | pct(0) if e is not none else '–' }}{% if r.picked[loop.index0] %}</span>{% endif %}</td>{% endfor %}
       </tr>
     {% endfor %}
     </tbody>

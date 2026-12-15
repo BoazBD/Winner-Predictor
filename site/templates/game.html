@@ -10,64 +10,97 @@
 {% if not g %}
   <div class="card"><p class="empty">{{ tr('This game is no longer available. See today\'s games for the latest predictions.', 'המשחק הזה כבר לא זמין. ראו את משחקי היום לתחזיות העדכניות.') }}</p></div>
 {% else %}
-<div class="intro">
-  <div>
-    <h1>{{ g.home }} {{ tr('vs', 'נגד') }} {{ g.away }}: {% if g.finished %}{{ tr('prediction and result', 'תחזית ותוצאה') }}{% else %}{{ tr('prediction', 'תחזית') }}{% endif %}</h1>
-    <p>{{ g.league }} · {{ t.kickoff }} {{ g.kickoff | when('%a %d %b %Y, %H:%M') }} · <span class="muted">{{ tr('ID', 'מזהה') }} {{ g.id }}</span></p>
-  </div>
-</div>
 {% set names3 = [g.home, tr('Draw', 'תיקו'), g.away] %}
-<section class="card">
-  <div class="gp-head">
-    <h2>{% if g.finished %}{{ tr('AI prediction vs result', 'תחזית ה-AI מול התוצאה') }}{% else %}{{ tr('Latest AI prediction', 'תחזית ה-AI האחרונה') }}{% endif %}</h2>
-    {% if g.finished %}
-      {% if g.score %}<div class="gp-score">{{ tr('Final score', 'תוצאת סיום') }} <b dir="ltr">{{ g.score[0] }}–{{ g.score[1] }}</b></div>
-      {% elif g.void %}<div class="gp-score muted">{{ tr('No result: postponed or cancelled', 'אין תוצאה: נדחה או בוטל') }}</div>
-      {% else %}<div class="gp-score muted">{{ tr('Kicked off · the final score is added about 2 hours after the match', 'המשחק התחיל · תוצאת הסיום תתווסף כשעתיים אחרי המשחק') }}</div>{% endif %}
+{% set win3 = [g.home ~ tr(' win', ' מנצחת'), tr('Draw', 'תיקו'), g.away ~ tr(' win', ' מנצחת')] %}
+{% set fav = g.fav %}
+{% set picks = [] %}{% for i in range(3) %}{% if g.picked[i] %}{% set _ = picks.append(i) %}{% endif %}{% endfor %}
+
+<section class="card gm-hero">
+  <div class="gm-meta">
+    <span class="chip">{{ g.league }}</span>
+    <span class="muted">{{ g.kickoff | when('%a %d %b %Y, %H:%M') }}</span>
+    {% if g.finished and g.score %}<span class="gm-pill done">{{ tr('Full time', 'הסתיים') }}</span>
+    {% elif g.finished and g.void %}<span class="gm-pill">{{ tr('Postponed', 'נדחה') }}</span>
+    {% elif g.finished %}<span class="gm-pill live">{{ tr('Playing now', 'משוחק עכשיו') }}</span>
+    {% else %}<span class="gm-pill">{{ tr('Upcoming', 'בקרוב') }}</span>{% endif %}
+  </div>
+  <h1 class="gm-teams">
+    <span class="gm-team">{{ g.home }}</span>
+    {% if g.score %}<span class="gm-score" dir="ltr">{% if lang == 'he' %}{{ g.score[1] }} – {{ g.score[0] }}{% else %}{{ g.score[0] }} – {{ g.score[1] }}{% endif %}</span>{% else %}<span class="gm-vs">{{ tr('vs', 'נגד') }}</span>{% endif %}
+    <span class="gm-team">{{ g.away }}</span>
+  </h1>
+
+  {% if fav is not none %}
+  <div class="gm-verdict{{ ' right' if g.actual is not none and g.actual == fav }}{{ ' wrong' if g.actual is not none and g.actual != fav }}">
+    {% set fp = (g.prob[fav] * 100) | round | int %}
+    {% if g.actual is not none %}
+      {% if g.actual == fav %}<b>✓ {{ tr('The AI got it right.', 'ה-AI צדק.') }}</b>{% else %}<b>✗ {{ tr('Not this time.', 'הפעם לא.') }}</b>{% endif %}
+      {{ tr('It rated', 'הוא העריך שהתוצאה הסבירה ביותר היא') }} <b>{{ win3[fav] }}</b>{{ tr(' as the most likely result', '') }} (<span dir="ltr">{{ fp }}%</span>){% if g.actual != fav %}{% if g.actual == 1 %}{{ tr(', but it ended in a draw', ', אבל המשחק נגמר בתיקו') }}{% else %}{{ tr(', but', ', אבל בפועל') }} <b>{{ names3[g.actual] }}</b> {{ tr('won', 'ניצחה') }}{% endif %}{% endif %}.
+    {% else %}
+      {{ tr('Our AI thinks the most likely result is', 'לפי ה-AI שלנו, התוצאה הסבירה ביותר היא') }} <b>{{ win3[fav] }}</b> (<span dir="ltr">{{ fp }}%</span>).
+    {% endif %}
+    {% if picks and not g.finished %}
+      <span class="gm-valueline">{{ tr('Value bet:', 'הימור ערך:') }} <b>{{ win3[picks[0]] }}</b>. {{ tr("Our value model bets on it on Polymarket, where the price is better than the AI's chance says it should be.", 'מודל הערך שלנו מהמר עליו בפולימרקט, שם המחיר טוב יותר ממה שהסיכוי לפי ה-AI אומר שהוא צריך להיות.') }}</span>
     {% endif %}
   </div>
+  {% endif %}
+  {% if g.finished and not g.score and not g.void %}<p class="muted small gm-wait">{{ tr('The final score is added about 2 hours after the match.', 'תוצאת הסיום תתווסף כשעתיים אחרי המשחק.') }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ tr('Chance of each result', 'הסיכוי לכל תוצאה') }}</h2>
   <div class="gp-grid">
     {% for i in range(3) %}
-      {% set p = g.prob[i] %}
-      <div class="gp-box{{ ' fav' if g.fav == i }}{{ ' won' if g.actual == i }}">
-        <div class="gp-l">{{ names3[i] }}{% if i != 1 %} {{ tr('win', 'מנצחת') }}{% endif %}</div>
-        <div class="gp-p">{% if p is not none %}{{ (p * 100) | round | int }}%{% else %}–{% endif %}</div>
-        <div class="gp-bar"><span style="width: {{ ((p or 0) * 100) | round | int }}%"></span></div>
-        <div class="gp-s">{{ tr('Winner odds', 'יחס ווינר') }} {{ g.odds[i] | num }}{% if g.picked[i] %} · <b class="gp-pick">{{ tr('value pick', 'הימור ערך') }}</b>{% endif %}</div>
-        {% if g.fav == i %}<div class="gp-tag">{{ tr("AI's favourite", 'הפייבוריט של ה-AI') }}</div>{% endif %}
-        {% if g.actual == i %}<div class="gp-tag won">✓ {{ tr('Actual result', 'התוצאה בפועל') }}</div>{% endif %}
+      {% set pr = g.prob[i] %}
+      <div class="gp-box{{ ' fav' if fav == i }}{{ ' won' if g.actual == i }}">
+        <div class="gp-l">{{ win3[i] }}</div>
+        <div class="gp-p">{% if pr is not none %}{{ (pr * 100) | round | int }}%{% else %}–{% endif %}</div>
+        <div class="gp-bar"><span style="width: {{ ((pr or 0) * 100) | round | int }}%"></span></div>
+        <div class="gp-s">{{ tr('Odds', 'יחס') }} <b dir="ltr">{{ g.odds[i] | num }}</b></div>
+        {% if g.actual == i %}<div class="gp-tag won">✓ {{ tr('Result', 'התוצאה') }}</div>
+        {% elif g.picked[i] and not g.finished %}<div class="gp-tag">{{ tr('Value bet', 'הימור ערך') }}</div>
+        {% elif fav == i %}<div class="gp-tag soft">{{ tr('Most likely', 'הכי סביר') }}</div>{% endif %}
       </div>
     {% endfor %}
   </div>
-  <p class="muted small gp-note">{% if g.finished %}{{ tr("The model's last prediction before kickoff, next to what really happened.", 'התחזית האחרונה של המודל לפני הפתיחה, ליד מה שקרה באמת.') }}{% else %}{{ tr('Chance of each outcome from our machine learning model, next to Winner\'s odds. Updated every 3 hours until kickoff.', 'הסיכוי לכל תוצאה לפי מודל למידת המכונה שלנו, ליד היחסים של ווינר. מתעדכן כל 3 שעות עד הפתיחה.') }}{% endif %}</p>
+  <p class="muted small gp-note">{{ tr("The percentage is how likely our machine learning model thinks each result is. Odds are Winner's payout for a 1 stake.", 'האחוז הוא כמה סביר לדעת מודל למידת המכונה שלנו שכל תוצאה תקרה. היחס הוא כמה Winner משלם על כל 1 שהומר.') }}
+    {% if g.finished %}{{ tr('This is the last prediction before kickoff.', 'זו התחזית האחרונה לפני הפתיחה.') }}{% else %}{{ tr('Updated every 3 hours until kickoff.', 'מתעדכן כל 3 שעות עד הפתיחה.') }}{% endif %}</p>
 </section>
 
 {% if g.upcoming %}
 <section class="card">
-  <h2>{{ tr('More', 'עוד משחקי') }} {{ g.league }} {{ tr('predictions', '') }}</h2>
+  <h2>{{ tr('More', 'עוד תחזיות') }} {{ g.league }} {{ tr('predictions', '') }}</h2>
   <ul class="gp-more">
     {% for r in g.upcoming %}<li><a href="{{ url_for('game', game_id=r.id, lang=hl) }}">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}</a><span class="muted">{{ r.kickoff | when('%a %d %b, %H:%M') }}</span></li>{% endfor %}
   </ul>
 </section>
 {% endif %}
 
+{% if g.history %}
 <section class="card">
-  <h2>{{ tr('Every prediction run', 'כל הרצות התחזית') }} ({{ g.history | length }})</h2>
-  <p class="muted small">{{ tr("Winner's odds and the value model's probability and EV at each 3-hourly run, newest first.", 'היחסים של Winner וההסתברות וה-EV של מודל הערך בכל הרצה (כל 3 שעות), מהחדשה לישנה.') }}</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>{{ tr('Run', 'הרצה') }}</th><th class="h3"><span class="h3l">{{ tr('Odds', 'יחסים') }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3"><span class="h3l">{{ t.p }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th><th class="h3"><span class="h3l">{{ t.ev }}</span><div class="cell3"><span>1</span><span>X</span><span>2</span></div></th></tr></thead>
-    <tbody>
-    {% for h in g.history %}
-      {% set flagged = h.flagged_sides or [] %}
-      <tr>
-        <td class="t">{{ h.ts[:16] | replace('T', ' ') }}</td>
-        <td><div class="cell3">{% for k in ('home', 'draw', 'away') %}<span>{{ (h.odds or {}).get(k) | num }}</span>{% endfor %}</div></td>
-        <td><div class="cell3">{% for k in ('home_win', 'draw', 'away_win') %}{% set p = h.get(k ~ '_prob') %}<span>{{ (p * 100) | pct(0, False) if p is not none else '–' }}</span>{% endfor %}</div></td>
-        <td><div class="cell3">{% for k in ('home_win', 'draw', 'away_win') %}{% set e = h.get(k ~ '_ev') %}<span class="{{ 'hit' if loop.index0 in flagged }}">{{ (e * 100) | pct(1) if e is not none else '–' }}</span>{% endfor %}</div></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
+  <details class="more">
+    <summary>{{ tr('How the prediction changed', 'איך התחזית השתנתה') }} ({{ g.history | length }} {{ tr('updates', 'עדכונים') }})</summary>
+    <p class="muted small">{{ tr("Winner's odds, the AI's chance and the value (EV) at each 3-hourly update, newest first. Blue = a value bet at that time.", 'היחסים של Winner, הסיכוי לפי ה-AI והערך (EV) בכל עדכון (כל 3 שעות), מהחדש לישן. כחול = הימור ערך באותו זמן.') }}</p>
+    <div class="table-wrap"><table class="gt">
+      <thead>
+        <tr class="gt-top"><th rowspan="2" class="gt-low">{{ tr('Time (UTC)', 'שעה (UTC)') }}</th>
+          <th colspan="3" class="gt-grp">{{ tr('Winner odds', 'יחסי Winner') }}</th><th colspan="3" class="gt-grp">{{ tr('AI chance', 'סיכוי AI') }}</th><th colspan="3" class="gt-grp">{{ tr('Value (EV)', 'ערך (EV)') }}</th></tr>
+        <tr class="gt-sub">{% for _ in range(3) %}<th class="gt-n gt-first">1</th><th class="gt-n">X</th><th class="gt-n">2</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for h in g.history %}
+        {% set flagged = h.flagged_sides or [] %}
+        <tr>
+          <td class="t">{{ h.ts[:16] | replace('T', ' ') }}</td>
+          {% for k in ('home', 'draw', 'away') %}<td class="gt-n{{ ' gt-first' if loop.first }}">{{ (h.odds or {}).get(k) | num }}</td>{% endfor %}
+          {% for k in ('home_win', 'draw', 'away_win') %}{% set q = h.get(k ~ '_prob') %}<td class="gt-n{{ ' gt-first' if loop.first }}">{{ (q * 100) | pct(0, False) if q is not none else '–' }}</td>{% endfor %}
+          {% for k in ('home_win', 'draw', 'away_win') %}{% set e = h.get(k ~ '_ev') %}<td class="gt-n{{ ' gt-first' if loop.first }}">{% if loop.index0 in flagged %}<span class="hit">{% endif %}{{ (e * 100) | pct(0) if e is not none else '–' }}{% if loop.index0 in flagged %}</span>{% endif %}</td>{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </details>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

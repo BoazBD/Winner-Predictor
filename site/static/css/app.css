@@ -366,3 +366,42 @@ table.db-table a.sub { color: var(--accent-ink); }
 @media (max-width: 900px) { .db-models { grid-template-columns: minmax(0, 1fr); } .db-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 table.db-table .chip { white-space: normal; }
 [dir="rtl"] .db-kpi .s[dir="ltr"] { text-align: right; }
+
+/* Games table: real columns per outcome, a group header (Winner odds / AI chance / Value) over 1 · X · 2 */
+table.gt th.gt-grp { text-align: center; color: var(--ink-2); padding-bottom: 4px; border-bottom: 1px solid var(--grid); border-inline-start: 1px solid var(--grid); }
+table.gt tr.gt-top th { border-bottom-color: transparent; }
+table.gt tr.gt-top th.gt-grp { border-bottom: 2px solid var(--grid); }
+table.gt th.gt-low { vertical-align: bottom; }
+table.gt th.gt-n { text-align: center; font-size: .78rem; padding: 6px 6px; }
+table.gt td.gt-n { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 9px 6px; min-width: 46px; }
+table.gt .gt-first { border-inline-start: 1px solid var(--grid); }
+table.gt td.gt-n .hit { display: inline-block; background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; border-radius: 6px; padding: 1px 6px; }
+table.gt tbody tr:hover td { background: var(--surface-2); }
+[dir="rtl"] table.gt td.gt-n { direction: ltr; }
+
+/* Game page hero: scoreboard + one-line verdict */
+.gm-hero { text-align: center; padding-top: 22px; padding-bottom: 22px; }
+.gm-meta { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .88rem; }
+.gm-pill { font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.gm-pill.done { background: var(--good-soft); color: var(--good); }
+.gm-pill.live { background: var(--accent-soft); color: var(--accent-ink); }
+.gm-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; margin: 18px 0 6px; font-size: 1.6rem; line-height: 1.2; }
+.gm-team:first-child { text-align: end; }
+.gm-team:last-child { text-align: start; }
+.gm-vs { font-size: .95rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.gm-score { font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; padding: 2px 16px; border-radius: 12px; background: var(--surface-2); white-space: nowrap; }
+.gm-verdict { max-width: 620px; margin: 16px auto 0; padding: 12px 16px; border-radius: 12px; background: var(--surface-2); font-size: 1rem; line-height: 1.55; }
+.gm-verdict.right { background: var(--good-soft); }
+.gm-verdict.right > b:first-child { color: var(--good); }
+.gm-verdict.wrong > b:first-child { color: var(--bad); }
+.gm-valueline { display: block; margin-top: 6px; font-size: .92rem; color: var(--ink-2); }
+.gm-valueline b { color: var(--accent-ink); }
+.gm-wait { margin: 10px 0 0; }
+.gp-tag.soft { background: var(--surface-2); color: var(--ink-2); }
+.gp-s b { color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .gm-teams { font-size: 1.2rem; gap: 10px; }
+  .gm-score { font-size: 1.8rem; padding: 2px 10px; }
+}
+/* number cells are direction:ltr in Hebrew, so a logical border would land on the wrong side: use the physical one */
+[dir="rtl"] table.gt td.gt-first { border-inline-start: 0; border-inline-end: 0; border-right: 1px solid var(--grid); }
