@@ -3,7 +3,7 @@ import hashlib
 import logging
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
@@ -15,30 +15,27 @@ logging.basicConfig(level=logging.INFO)
 app = Flask(__name__)
 load()   # load before serving: a cold start then answers with real data instead of the loading page
 
-# Model order fixes each model's chart colour (series-1..4); never reorder an existing model.
+# Models shown on the site (slack_v1 and oddsflow_v1 still run in the Lambda but are not shown since 2026-12-15).
+# Order fixes each model's chart colour (series-1..3).
 MODELS = {
     'value_v1': dict(
         label='Value model', label_he='מודל ערך', picks='profitable_games',
+        short="Finds odds that are more generous than they should be, by correcting Winner's known pricing habits.",
+        short_he='מוצא יחסים נדיבים מדי, בעזרת תיקון של הרגלי התמחור הידועים של ווינר.',
         description="Corrects Winner's favourite–longshot bias and price rounding, and predicts where Winner's odds "
                     "will move before kickoff.",
         description_he="מתקן את ההטיה של Winner לטובת אנדרדוגים ואת עיגול היחסים, וחוזה לאן יזוזו היחסים עד תחילת המשחק."),
-    'slack_v1': dict(
-        label='Slack model', label_he='מודל עיגול', picks='slack_picks',
-        description="Backs short favourites (odds ≤ 1.45) in Winner's lowest-margin leagues when the price was "
-                    "rounded in the bettor's favour.",
-        description_he="מהמר על פייבוריטים ביחס של עד 1.45 בליגות עם העמלה הנמוכה ב-Winner, כשהיחס עוגל לטובת המהמר."),
-    'oddsflow_v1': dict(
-        label='Oddsflow model', label_he='מודל זרימת יחסים', picks='oddsflow_picks',
-        description="Reads how a match's odds have moved, predicts the closing price and turns it into probabilities "
-                    "with a favourite–longshot correction.",
-        description_he="קורא איך היחסים של המשחק זזו, חוזה את היחס הסופי והופך אותו להסתברויות עם תיקון הטיית פייבוריט-אנדרדוג."),
     'move_v1': dict(
         label='Winner-move model', label_he='מודל תזוזת Winner', picks=None,
+        short="Follows sharp moves in Winner's odds before Polymarket catches up.",
+        short_he='עוקב אחרי תזוזות חדות ביחסים של ווינר לפני שפולימרקט מדביק אותן.',
         description="Buys on Polymarket when Winner's probability for an outcome rose by 3+ points in 6 hours and "
                     "Polymarket has not followed (moved ≤ 1 point).",
         description_he="קונה בפולימרקט כשההסתברות של Winner לתוצאה עלתה ב-3 נקודות או יותר ב-6 שעות ופולימרקט עוד לא הגיב (זז נקודה אחת לכל היותר)."),
     'longshot_v1': dict(
         label='Longshot seller', label_he='מוכר אנדרדוגים', picks=None,
+        short='Bets against big outsiders that the market rates too highly.',
+        short_he='מהמר נגד אנדרדוגים גדולים שהשוק מעריך יותר מדי.',
         description="Bets against longshots: for every outcome priced 2–10¢ within 12 hours of kickoff it rests a "
                     "limit order to buy the \"No\" share (no fee). Only orders that a real Polymarket trade went "
                     "through count as bets; the rest are cancelled at kickoff. \"Not X\" wins unless X happens.",
@@ -54,28 +51,28 @@ ISRAEL_TZ = ZoneInfo('Asia/Jerusalem')
 # Search-result title and description of each page (the game page builds its own from the teams).
 SEO = {
     'en': dict(
-        dashboard=('AI Soccer Predictions & Value Bets: Machine Learning Models Live',
-                   'Machine learning soccer betting models finding value bets on Polymarket in real time: five AI '
-                   'models, live profit and ROI, every bet public.'),
-        games=("Today's Soccer Predictions: AI Value Bets, Odds & Win Chances",
-               "AI soccer predictions for today's games: Winner odds, machine learning win / draw / loss "
-               'probabilities and value bets by expected value. Updated every 3 hours.'),
+        dashboard=('AI Football Predictions & Value Bets: Machine Learning Models Live',
+                   'Machine learning football (soccer) betting models finding value bets on Polymarket in real time: '
+                   'three AI models, live profit and ROI, every bet public.'),
+        games=("Today's Football Predictions: AI Value Bets, Odds & Win Chances",
+               "AI football predictions for today's soccer games: Winner odds, machine learning win / draw / loss "
+               'probabilities and value bets. Updated every 3 hours.'),
         sweep=('Polymarket Trading Bot: AI That Buys Panic Sales for Profit',
-               'An automated Polymarket trading bot that catches panic sales in soccer markets in real time and '
+               'An automated Polymarket trading bot that catches panic sales in football (soccer) markets in real time and '
                'sells them back for profit. Every trade tracked live.'),
         live=('AI Trading Bot With Real Money on Polymarket: Live Profit',
-              'Watch an AI betting bot trade real money on Polymarket soccer in real time: open orders, every trade, '
+              'Watch an AI betting bot trade real money on Polymarket football in real time: open orders, every trade, '
               'profit and loss, updated every minute.'),
         insider=('Insider follower: copying wallets that see cancellations coming on Polymarket',
                  'A live paper-trading bot that copies a few Polymarket wallets with a strong record of betting the draw '
                  'or against a team shortly before a game is postponed or cancelled: every copy, price and result.'),
-        about=('How Our AI Betting Models Work: Machine Learning & Value Bets',
+        about=('How Our AI Football Betting Models Work: Machine Learning & Value Bets',
                'How the machine learning betting models work: Winner odds data, Polymarket prices, value bet rules, '
                'expected value, and how every bet and its profit is tracked.')),
     'he': dict(
         dashboard=('תחזיות כדורגל AI והימורי ערך: מודלים של למידת מכונה',
                    'מודלים של למידת מכונה להימורי כדורגל שמוצאים הימורי ערך מול יחסי ווינר ופולימרקט בזמן אמת. '
-                   'חמישה מודלים של AI, רווח ותשואה חיים, וכל הימור גלוי. מתעדכן כל 3 שעות.'),
+                   'שלושה מודלים של AI, רווח ותשואה חיים, וכל הימור גלוי. מתעדכן כל 3 שעות.'),
         games=('תחזיות כדורגל להיום: יחסי ווינר, הימורי ערך ו-AI',
                'תחזיות AI למשחקי הכדורגל של היום: יחסי ווינר, הסתברויות ניצחון / תיקו / הפסד של למידת מכונה '
                'והימורי ערך לפי תוחלת רווח. מתעדכן כל 3 שעות.'),
@@ -97,7 +94,7 @@ HEBREW = re.compile('[֐-׿]')
 OUTCOMES = {'Home Win': 0, 'Draw': 1, 'Away Win': 2}
 
 TEXT = {
-    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', live='Real money', news='Insider follower', title='AI soccer predictions and value bets',
+    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', live='Real money', news='Insider follower', title='AI football predictions and value bets',
                subtitle="Every 3 hours each model scores the open Winner games that are also on Polymarket. When a "
                         "model's probability beats the Polymarket price (taker fee included) by 3%, the outcome is "
                         "bought for 1 unit. Simulation only, no real money is bet.",
@@ -233,25 +230,30 @@ def dashboard():
         return _loading()
     lang, min_ev = _lang(), _min_ev()
     model = request.args.get('model') or request.args.get('model_type')
-    model = model if model in MODELS else 'value_v1'
+    if model and model not in MODELS:   # a model no longer shown (slack_v1, oddsflow_v1): one address, the plain dashboard
+        return redirect(url_for('dashboard', **({'lang': 'he'} if lang == 'he' else {})), code=301)
+    model = model or 'value_v1'
     names = cache.get('team_names', {})
     paper = [_row(p, lang, names) | dict(model=p.get('model_name')) for p in cache.get('paper_bets', [])]
 
     overview, chart = [], []
     for i, key in enumerate(MODELS):
         s = _summary([r for r in paper if r['model'] == key])
-        overview.append(dict(key=key, label=MODELS[key]['label_he' if lang == 'he' else 'label'], slot=i + 1, **s['stats']))
+        overview.append(dict(key=key, label=MODELS[key]['label_he' if lang == 'he' else 'label'], slot=i + 1,
+                             short=MODELS[key]['short_he' if lang == 'he' else 'short'], **s['stats']))
         points = [dict(x=r['kickoff'].strftime('%Y-%m-%dT%H:%M'), y=round(r['running'], 3)) for r in s['settled'][::-1]]
         chart.append(dict(key=key, label=MODELS[key]['label_he' if lang == 'he' else 'label'], slot=i + 1, points=points))
 
     rows = [r for r in paper if r['model'] == model and (min_ev is None or (r['ev'] is not None and r['ev'] >= min_ev))]
-    picks_key = MODELS[model]['picks']
-    picks = _summary([_row(p, lang, names) for p in cache.get(picks_key, [])]) if picks_key else None
     last = max((p.get('prediction_timestamp') for p in cache.get('all_predictions', [])
                 if isinstance(p.get('prediction_timestamp'), datetime)), default=None)
+    sel = _summary(rows)
+    per_page = 25
+    pages = max(1, -(-len(sel['settled']) // per_page))
+    page_no = max(1, min(request.args.get('page', 1, type=int), pages))
     return render_template('dashboard.html', t=TEXT[lang], lang=lang, models=MODELS, model=model, overview=overview,
-                           chart=chart, sel=_summary(rows), picks=picks, min_ev=min_ev, ev_options=EV_OPTIONS,
-                           updated=last, page='dashboard')
+                           chart=chart, sel=sel, settled=sel['settled'][(page_no - 1) * per_page: page_no * per_page],
+                           page_no=page_no, pages=pages, per_page=per_page, updated=last, page='dashboard')
 
 
 def _view(g, lang, names):
@@ -279,9 +281,22 @@ def game(game_id):
     lang, names = _lang(), cache.get('team_names', {})
     from db import get_prediction
     items = cache.get('all_predictions', [])
-    g = get_prediction(game_id) if any(p.get('id') == game_id for p in items) else None   # history: one read
-    g = _view(g, lang, names) if g else None
+    raw = get_prediction(game_id) if any(p.get('id') == game_id for p in items) else None   # history: one read
+    finished = raw is None
+    if finished:                        # kicked off: the last prediction lives on in game_archive (with the score)
+        raw = _archived(game_id)
+    g = _view(raw, lang, names) if raw else None
+    if g and finished:
+        a, b = raw.get('home_score'), raw.get('away_score')
+        g.update(finished=True, score=(a, b) if a is not None and b is not None else None,
+                 void=raw.get('status') == 'void',
+                 actual=(0 if a > b else 1 if a == b else 2) if a is not None and b is not None else None)
     if g:
+        probs = [p if p is not None else -1 for p in g['prob']]
+        g['fav'] = probs.index(max(probs)) if max(probs) >= 0 else None
+        g['upcoming'] = sorted((_view(p, lang, names) for p in items
+                                if p.get('league') == raw.get('league') and p.get('id') != game_id),
+                               key=lambda r: r['kickoff'])[:6]
         date = when(g['kickoff'], '%d %b %Y')
         if lang == 'he':
             seo = (f"{g['home']} נגד {g['away']}: תחזית AI, יחסים והימור ערך ({date})",
@@ -291,9 +306,22 @@ def game(game_id):
             seo = (f"{g['home']} vs {g['away']} Prediction, Odds & Value Bet ({date})",
                    f"AI prediction for {g['home']} vs {g['away']} ({g['league']}, {date}): machine learning win / draw "
                    f"/ loss probabilities, Winner odds and value bets, updated every 3 hours.")
+        if g.get('finished'):           # finished game: the page answers "prediction vs result"
+            sc = f"{g['score'][0]}–{g['score'][1]}" if g.get('score') else None
+            names3 = [g['home'], tr('draw', 'תיקו'), g['away']]
+            fav = g.get('fav')
+            pick = (f"{tr('Our AI favoured', 'ה-AI שלנו העדיף')} {names3[fav]} ({g['prob'][fav] * 100:.0f}%)"
+                    if fav is not None else '')
+            if lang == 'he':
+                seo = (f"{g['home']} נגד {g['away']}: תחזית AI ותוצאה ({date})",
+                       f"{pick}. " + (f"תוצאת הסיום: {sc}. " if sc else '') + f"תחזית למידת מכונה מול התוצאה האמיתית, {g['league']}.")
+            else:
+                seo = (f"{g['home']} vs {g['away']}: AI Prediction & Result ({date})",
+                       f"{pick}. " + (f"Final score {sc}. " if sc else '') + f"Machine learning prediction vs the real result, {g['league']}.")
         start = g['kickoff'].replace(tzinfo=ISRAEL_TZ).isoformat()
         event = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': f"{g['home']} vs {g['away']}",
                  'sport': 'Soccer', 'startDate': start, 'eventStatus': 'https://schema.org/EventScheduled',
+                 **({'eventStatus': 'https://schema.org/EventCompleted'} if g.get('finished') else {}),
                  'homeTeam': {'@type': 'SportsTeam', 'name': g['home']},
                  'awayTeam': {'@type': 'SportsTeam', 'name': g['away']},
                  'superEvent': {'@type': 'SportsEvent', 'name': g['league']} if g['league'] else None,
@@ -303,7 +331,28 @@ def game(game_id):
         seo, event = None, None
     html = render_template('game.html', t=TEXT[lang], lang=lang, g=g, game_id=game_id, page='games', seo=seo,
                            jsonld=event)
-    return (html, 200) if g else (html, 404)     # a game leaves the list at kickoff: tell search engines it is gone
+    return (html, 200) if g else (html, 410)     # no data at all (finished before game_archive existed): gone for good
+
+
+_ARCH_MEMO = {}
+
+
+def _archived(game_id):
+    """game_archive document, memoised for 30 minutes (crawlers revisit finished games often)."""
+    import time as _t
+    hit = _ARCH_MEMO.get(game_id)
+    if hit and hit[0] > _t.time() - 1800:
+        return hit[1]
+    from db import get_archived
+    try:
+        doc = get_archived(game_id)
+    except Exception:
+        app.logger.exception('archive read failed')
+        return None
+    if len(_ARCH_MEMO) > 2000:
+        _ARCH_MEMO.clear()
+    _ARCH_MEMO[game_id] = (_t.time(), doc)
+    return doc
 
 
 _OG_MEMO = {}
@@ -451,6 +500,33 @@ def sweep():
 
 
 _LIVE_MEMO = {}
+
+
+def _group_errors(errors):
+    """The bot logs one error per order ("buy <order key>: rejected <message>"). Identical problems are merged into one
+    line with a count, and Polymarket's 403 (maintenance or a block) gets a plain explanation."""
+    groups = {}
+    for e in errors:
+        m = re.match(r'(buy|sell|liquidate|cancel) \S+: (.*)', e)
+        kind, msg = (m.group(1), m.group(2)) if m else ('', e)
+        if '403' in msg and ('Cloudflare' in msg or 'maintenance' in msg):
+            key = ('403', kind)
+        else:
+            key = (msg, kind)
+        groups[key] = groups.get(key, 0) + 1
+    out = []
+    for (msg, kind), n in groups.items():
+        if msg == '403':
+            out.append(tr(f"{n} {'order' if n == 1 else 'orders'} refused by Polymarket (403). This is usually maintenance "
+                          "on Polymarket's side; the bot tries again every minute.",
+                          f"{n} פקודות נדחו על ידי פולימרקט (403). בדרך כלל זו תחזוקה אצל פולימרקט; הבוט מנסה שוב כל דקה."))
+        elif kind and n > 1:
+            out.append(f"{n} × {kind}: {msg}")
+        elif kind:
+            out.append(f"{kind}: {msg}")
+        else:
+            out.append(msg if n == 1 else f"{n} × {msg}")
+    return out
 LIVE_START = 1796836680    # 2026-12-09 17:18 UTC: sweep_live switched to mode "live" (start of the money chart)
 
 
@@ -530,7 +606,7 @@ def live():
                            status=st, control=ctl, mode=ctl.get('mode') or 'off', book=book, n_orders=n_orders,
                            upcoming=upcoming[:4], last_run=last_run, last_ts=last_ts, stale=stale, now_ts=now_ts,
                            live_start=_local(LIVE_START),
-                           errors=res.get('errors') or [], plan=plan, skipped=res.get('skipped') or {})
+                           errors=_group_errors(res.get('errors') or []), plan=plan, skipped=res.get('skipped') or {})
 
 
 @app.route('/news')
@@ -576,6 +652,13 @@ def sitemap():
         if p.get('id'):
             ts = p.get('prediction_timestamp')
             pages.append((url_for('game', game_id=p['id']), ts.strftime('%Y-%m-%d') if ts else now, 'hourly'))
+    try:                                # finished games keep their page (prediction vs result): last 60 days
+        from db import list_archived
+        since = (datetime.now(ISRAEL_TZ) - timedelta(days=60)).strftime('%Y-%m-%d %H:%M')
+        for gid, mt in list_archived(since):
+            pages.append((url_for('game', game_id=gid), (mt or now)[:10], 'weekly'))
+    except Exception:
+        app.logger.exception('sitemap: archive list failed')
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for path, mod, freq in pages:

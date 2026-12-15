@@ -225,6 +225,17 @@ def get_prediction(game_id):
 
 
 
+def get_archived(game_id):
+    """A finished game's last prediction (and its final score once settled), from game_archive, or None."""
+    return _firestore_doc_to_game_dict(db_firestore.collection("game_archive").document(game_id).get())
+
+
+def list_archived(since):
+    """IDs and match times of finished games with kickoff on/after `since` ("YYYY-MM-DD HH:MM"), for the sitemap."""
+    q = db_firestore.collection("game_archive").where(filter=FieldFilter("match_time", ">=", since)).select(["match_time"])
+    return [(d.id, (d.to_dict() or {}).get("match_time")) for d in q.stream()]
+
+
 def get_team_names():
     """Hebrew team / league name -> English (one document the predictor keeps up to date)."""
     return db_firestore.collection("meta").document("team_names").get().to_dict() or {}

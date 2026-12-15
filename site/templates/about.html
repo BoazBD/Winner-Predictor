@@ -5,8 +5,9 @@
 {% if he %}
 <div class="prose">
   <h1>איך מודלי ההימורים של ה-AI עובדים</h1>
-  <p>האתר בודק אם מודלים להימורים שמבוססים על היחסים של Winner יכולים להרוויח בפולימרקט. הכל כאן סימולציה: ההימורים
-    נרשמים, לא מתבצעים.</p>
+  <p>האתר בודק אם מודלים של AI להימורי כדורגל שמבוססים על היחסים של Winner יכולים להרוויח בפולימרקט. ההימורים של
+    המודלים נרשמים במחירים האמיתיים של פולימרקט ולא מתבצעים בפועל; עמוד הכסף האמיתי הוא היוצא מן הכלל, בוט שסוחר בחשבון
+    אמיתי.</p>
 
   <h2>כל 3 שעות</h2>
   <ol>
@@ -37,21 +38,22 @@
       ההערכה הטובה ביותר של השוק, אז הימורים שמנצחים אותו שוב ושוב הם יתרון אמיתי. CLV עונה על השאלה הזו אחרי כמה
       מאות הימורים; רווח צריך אלפים.</li>
     <li><strong>רווח/הפסד ותשואה</strong> קופצים הרבה בגלל מזל. רצף קצר של ניצחונות או הפסדים לא אומר הרבה.</li>
-    <li>שלושת המודלים הראשונים מקבלים את ההסתברויות שלהם מהיחסים של Winner עצמו, והמחירים בפולימרקט בדרך כלל
-      מדויקים יותר, אז ההימורים שלהם צפויים להפסיד לאט, אלא אם הנתונים יראו אחרת.</li>
+    <li>מודל הערך מקבל את ההסתברויות שלו מהיחסים של Winner עצמו, והמחירים בפולימרקט בדרך כלל
+      מדויקים יותר, אז ההימורים שלו צפויים להפסיד לאט, אלא אם הנתונים יראו אחרת.</li>
   </ul>
 </div>
 {% else %}
 <div class="prose">
   <h1>How our AI betting models work</h1>
-  <p>This site tests whether betting models built on Winner's odds can make money on Polymarket. Everything here is a
-    simulation: bets are recorded, not placed.</p>
+  <p>This site tests whether AI football betting models built on Winner's odds can make money on Polymarket. The models'
+    bets are recorded at real Polymarket prices rather than placed; the Real money page is the exception, a bot that
+    trades a real account.</p>
 
   <h2>Every 3 hours</h2>
   <ol>
     <li><strong>Winner odds.</strong> A scraper saves all of Winner's odds every 15 minutes. The predictor reads the last
       three weeks of odds for every open game.</li>
-    <li><strong>Polymarket prices.</strong> It reads every upcoming soccer game on Polymarket with a home / draw / away
+    <li><strong>Polymarket prices.</strong> It reads every upcoming football (soccer) game on Polymarket with a home / draw / away
       market: buy and sell prices, available money and the taker fee.</li>
     <li><strong>Matching.</strong> Winner lists games in Hebrew, in Israel time. A Winner game is matched to the
       Polymarket game with the same kickoff (within 12 minutes) whose team names agree, compared by sound and by
@@ -76,8 +78,8 @@
       at kickoff are the market's best estimate, so bets that keep beating them have a real edge. CLV answers that
       question after a few hundred bets; profit needs thousands.</li>
     <li><strong>P&amp;L and ROI</strong> swing a lot by luck. A short run of wins or losses means little.</li>
-    <li>The first three models get their probabilities from Winner's own odds, and Polymarket's prices are usually
-      sharper, so their bets are expected to lose slowly unless the data shows otherwise.</li>
+    <li>The value model gets its probabilities from Winner's own odds, and Polymarket's prices are usually
+      sharper, so its bets are expected to lose slowly unless the data shows otherwise.</li>
   </ul>
 </div>
 {% endif %}

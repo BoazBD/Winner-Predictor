@@ -1,21 +1,56 @@
 {% extends "base.html" %}
 {% block title %}{{ seo[0] if seo else t.games }}{% endblock %}
 {% block description %}{{ seo[1] if seo else SEO[lang].games[1] }}{% endblock %}
-{% block robots %}{% if not g %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+
 {% block og_image %}{% if g %}{{ SITE_URL }}{{ url_for('game_image', game_id=game_id) }}{% else %}{{ SITE_URL }}{{ url_for('static', filename='images/logo-hero.png') }}{% endif %}{% endblock %}
 {% block twitter_card %}{{ 'summary_large_image' if g else 'summary' }}{% endblock %}
 {% block jsonld %}{% if jsonld %}<script type="application/ld+json">{{ jsonld | tojson }}</script>{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('games', lang=hl) }}">{{ tr('←', '→') }} {{ t.games }}</a></p>
 {% if not g %}
-  <div class="card"><p class="empty">{{ tr('Game ' ~ game_id ~ ' is not open any more (games leave this list at kickoff).', 'המשחק ' ~ game_id ~ ' כבר לא פתוח (משחקים יורדים מהרשימה בשריקת הפתיחה).') }}</p></div>
+  <div class="card"><p class="empty">{{ tr('This game is no longer available. See today\'s games for the latest predictions.', 'המשחק הזה כבר לא זמין. ראו את משחקי היום לתחזיות העדכניות.') }}</p></div>
 {% else %}
 <div class="intro">
   <div>
-    <h1>{{ g.home }} {{ tr('vs', 'נגד') }} {{ g.away }}: {{ tr('prediction', 'תחזית') }}</h1>
+    <h1>{{ g.home }} {{ tr('vs', 'נגד') }} {{ g.away }}: {% if g.finished %}{{ tr('prediction and result', 'תחזית ותוצאה') }}{% else %}{{ tr('prediction', 'תחזית') }}{% endif %}</h1>
     <p>{{ g.league }} · {{ t.kickoff }} {{ g.kickoff | when('%a %d %b %Y, %H:%M') }} · <span class="muted">{{ tr('ID', 'מזהה') }} {{ g.id }}</span></p>
   </div>
 </div>
+{% set names3 = [g.home, tr('Draw', 'תיקו'), g.away] %}
+<section class="card">
+  <div class="gp-head">
+    <h2>{% if g.finished %}{{ tr('AI prediction vs result', 'תחזית ה-AI מול התוצאה') }}{% else %}{{ tr('Latest AI prediction', 'תחזית ה-AI האחרונה') }}{% endif %}</h2>
+    {% if g.finished %}
+      {% if g.score %}<div class="gp-score">{{ tr('Final score', 'תוצאת סיום') }} <b dir="ltr">{{ g.score[0] }}–{{ g.score[1] }}</b></div>
+      {% elif g.void %}<div class="gp-score muted">{{ tr('No result: postponed or cancelled', 'אין תוצאה: נדחה או בוטל') }}</div>
+      {% else %}<div class="gp-score muted">{{ tr('Kicked off · the final score is added about 2 hours after the match', 'המשחק התחיל · תוצאת הסיום תתווסף כשעתיים אחרי המשחק') }}</div>{% endif %}
+    {% endif %}
+  </div>
+  <div class="gp-grid">
+    {% for i in range(3) %}
+      {% set p = g.prob[i] %}
+      <div class="gp-box{{ ' fav' if g.fav == i }}{{ ' won' if g.actual == i }}">
+        <div class="gp-l">{{ names3[i] }}{% if i != 1 %} {{ tr('win', 'מנצחת') }}{% endif %}</div>
+        <div class="gp-p">{% if p is not none %}{{ (p * 100) | round | int }}%{% else %}–{% endif %}</div>
+        <div class="gp-bar"><span style="width: {{ ((p or 0) * 100) | round | int }}%"></span></div>
+        <div class="gp-s">{{ tr('Winner odds', 'יחס ווינר') }} {{ g.odds[i] | num }}{% if g.picked[i] %} · <b class="gp-pick">{{ tr('value pick', 'הימור ערך') }}</b>{% endif %}</div>
+        {% if g.fav == i %}<div class="gp-tag">{{ tr("AI's favourite", 'הפייבוריט של ה-AI') }}</div>{% endif %}
+        {% if g.actual == i %}<div class="gp-tag won">✓ {{ tr('Actual result', 'התוצאה בפועל') }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  <p class="muted small gp-note">{% if g.finished %}{{ tr("The model's last prediction before kickoff, next to what really happened.", 'התחזית האחרונה של המודל לפני הפתיחה, ליד מה שקרה באמת.') }}{% else %}{{ tr('Chance of each outcome from our machine learning model, next to Winner\'s odds. Updated every 3 hours until kickoff.', 'הסיכוי לכל תוצאה לפי מודל למידת המכונה שלנו, ליד היחסים של ווינר. מתעדכן כל 3 שעות עד הפתיחה.') }}{% endif %}</p>
+</section>
+
+{% if g.upcoming %}
+<section class="card">
+  <h2>{{ tr('More', 'עוד משחקי') }} {{ g.league }} {{ tr('predictions', '') }}</h2>
+  <ul class="gp-more">
+    {% for r in g.upcoming %}<li><a href="{{ url_for('game', game_id=r.id, lang=hl) }}">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}</a><span class="muted">{{ r.kickoff | when('%a %d %b, %H:%M') }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <section class="card">
   <h2>{{ tr('Every prediction run', 'כל הרצות התחזית') }} ({{ g.history | length }})</h2>
   <p class="muted small">{{ tr("Winner's odds and the value model's probability and EV at each 3-hourly run, newest first.", 'היחסים של Winner וההסתברות וה-EV של מודל הערך בכל הרצה (כל 3 שעות), מהחדשה לישנה.') }}</p>

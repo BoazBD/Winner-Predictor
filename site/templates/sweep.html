@@ -12,9 +12,9 @@
   <div>
     <h1>{{ t.sweep }}: {{ 'בוט מסחר AI בפולימרקט' if he else 'AI trading bot for Polymarket' }}</h1>
     <p>{% if he %}בוט שמציב פקודות קנייה זולות לפני המשחק. כשמישהו מוכר בבהלה והמחיר צונח לרגע, אנחנו קונים בזול, ומוכרים
-      דקות אחר כך כשהמחיר חוזר. סימולציה בלבד, ללא כסף אמיתי.
+      דקות אחר כך כשהמחיר חוזר. מסחר מדומה במחירים האמיתיים של פולימרקט.
       {% else %}A bot that keeps cheap buy orders waiting before kickoff. When someone sells in a panic and the price drops for
-      a moment, we buy cheap, then sell minutes later when the price comes back. Simulation only, no real money.{% endif %}</p>
+      a moment, we buy cheap, then sell minutes later when the price comes back. Paper trading at real Polymarket prices.{% endif %}</p>
   </div>
   <span class="muted small">{% if last_run %}{{ 'ריצה אחרונה' if he else 'Last run' }} {{ last_run | when }}{% endif %}</span>
 </div>

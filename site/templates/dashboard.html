@@ -4,37 +4,34 @@
 
 {% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
 
-{% macro poly_cell(r) %}
-  {{ r.poly_odds | num }}
-  <div class="muted small ext">{{ (r.poly_ask * 100) | round | int }}¢{% if r.poly_url %} · <a href="{{ r.poly_url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}</div>
+{% macro odds_cell(r) %}
+  <span class="big">{{ r.poly_odds | num }}</span>
+  {% if r.poly_url %}<a class="sub" href="{{ r.poly_url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}
 {% endmacro %}
 
 {% macro bet_table(rows, settled=False) %}
-<div class="table-wrap"><table>
+<div class="table-wrap"><table class="db-table">
   <thead><tr>
-    <th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>{{ t.pick }}</th>
-    <th class="n hide-sm">{{ t.winner }}</th><th class="n">{{ t.poly }}</th><th class="n hide-sm">{{ t.p }}</th>
-    <th class="n">{{ t.ev }}</th><th class="hide-sm">{{ t.bought }}</th>
-    {% if settled %}<th>{{ t.result }}</th><th class="n">{{ t.pnl }}</th><th class="n" title="{{ t.clv_help }}">CLV</th><th class="n hide-sm">{{ t.running }}</th>{% endif %}
+    <th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>{{ tr('Pick', 'בחירה') }}</th><th class="n">{{ tr('Odds', 'יחס') }}</th>
+    {% if settled %}<th>{{ tr('Result', 'תוצאה') }}</th><th class="n">{{ tr('Profit', 'רווח') }}</th>
+    {% else %}<th class="n hide-sm" title="{{ tr('The chance the model gives this pick', 'הסיכוי שהמודל נותן לבחירה') }}">{{ tr('AI chance', 'סיכוי AI') }}</th>
+      <th class="n" title="{{ tr('How much better than fair the odds are, by the model', 'בכמה היחס טוב מההוגן, לפי המודל') }}">{{ tr('Edge', 'יתרון') }}</th>{% endif %}
   </tr></thead>
   <tbody>
   {% for r in rows %}
     <tr>
-      <td class="t">{{ r.kickoff | when }}</td>
+      <td class="t"><span class="big">{{ r.kickoff | when('%H:%M') }}</span><span class="sub">{{ r.kickoff | when('%a %d %b') }}</span></td>
       <td class="match">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}<span class="muted">{{ r.league }}</span></td>
-      <td class="pick-cell">{{ r.pick }}</td>
-      <td class="n hide-sm">{{ r.winner_odds | num }}</td>
-      <td class="n">{{ poly_cell(r) }}</td>
-      <td class="n hide-sm">{{ (r.p_model * 100) | pct(1, False) if r.p_model is not none else '–' }}</td>
-      <td class="n">{{ (r.ev * 100) | pct }}</td>
-      <td class="t hide-sm">{{ r.bought | when }}</td>
+      <td><span class="chip">{{ r.pick }}</span></td>
+      <td class="n">{{ odds_cell(r) }}</td>
       {% if settled %}
         <td>{% if r.status == 'void' %}<span class="badge b-void">{{ t.void }}</span>
-            {% elif r.won %}<span class="badge b-won">✓ {{ r.score }}</span>
-            {% else %}<span class="badge b-lost">✗ {{ r.score }}</span>{% endif %}</td>
-        <td class="n {{ sign(r.profit) }}">{{ r.profit | num(2, True) }}</td>
-        <td class="n {{ sign(r.clv) }}">{{ (r.clv * 100) | pct if r.clv is not none else '–' }}</td>
-        <td class="n hide-sm {{ sign(r.running) }}">{{ r.running | num(2, True) }}</td>
+            {% elif r.won %}<span class="badge b-won">✓ {{ tr('Won', 'זכה') }} <span dir="ltr">{{ r.score }}</span></span>
+            {% else %}<span class="badge b-lost">✗ {{ tr('Lost', 'הפסיד') }} <span dir="ltr">{{ r.score }}</span></span>{% endif %}</td>
+        <td class="n {{ sign(r.profit) }}"><b dir="ltr">{{ r.profit | num(2, True) }}</b></td>
+      {% else %}
+        <td class="n hide-sm">{{ (r.p_model * 100) | pct(0, False) if r.p_model is not none else '–' }}</td>
+        <td class="n pos" dir="ltr">{{ (r.ev * 100) | pct(1) if r.ev is not none else '–' }}</td>
       {% endif %}
     </tr>
   {% endfor %}
@@ -42,112 +39,76 @@
 </table></div>
 {% endmacro %}
 
-{% macro pick_table(rows, settled=False) %}
-<div class="table-wrap"><table>
-  <thead><tr><th>{{ t.kickoff }}</th><th>{{ t.match }}</th><th>{{ t.pick }}</th><th class="n">{{ t.winner }}</th>
-    <th class="n hide-sm">{{ t.p }}</th><th class="n">{{ t.ev }}</th><th class="hide-sm">{{ t.bought }}</th>
-    {% if settled %}<th>{{ t.result }}</th><th class="n">{{ t.pnl }}</th>{% endif %}</tr></thead>
-  <tbody>
-  {% for r in rows %}
-    <tr><td class="t">{{ r.kickoff | when }}</td>
-      <td class="match">{{ r.home }} {{ tr('vs', 'נגד') }} {{ r.away }}<span class="muted">{{ r.league }}</span></td>
-      <td class="pick-cell">{{ r.pick }}</td><td class="n">{{ r.odds | num }}</td>
-      <td class="n hide-sm">{{ (r.p_model * 100) | pct(1, False) if r.p_model is not none else '–' }}</td>
-      <td class="n">{{ (r.ev * 100) | pct if r.ev is not none else '–' }}</td>
-      <td class="t hide-sm">{{ r.bought | when }}</td>
-      {% if settled %}
-        <td>{% if r.status == 'void' %}<span class="badge b-void">{{ t.void }}</span>{% elif r.won %}<span class="badge b-won">✓ {{ r.score }}</span>{% else %}<span class="badge b-lost">✗ {{ r.score }}</span>{% endif %}</td>
-        <td class="n {{ sign(r.profit) }}">{{ r.profit | num(2, True) }}</td>
-      {% endif %}</tr>
-  {% endfor %}
-  </tbody>
-</table></div>
-{% endmacro %}
-
 {% block content %}
-<div class="intro">
+<section class="db-hero">
   <div>
     <h1>{{ t.title }}</h1>
-    <p>{{ t.subtitle }}</p>
+    <p class="db-lead">{{ tr('Three AI models look for football matches where the odds are better than they should be. Every pick is bought at real Polymarket prices and followed to the final whistle, wins and losses alike.',
+                             'שלושה מודלים של AI מחפשים משחקי כדורגל שבהם היחס טוב יותר ממה שהוא אמור להיות. כל בחירה נקנית במחירים האמיתיים של פולימרקט ונעקבת עד שריקת הסיום, בניצחון ובהפסד.') }}</p>
   </div>
   {% if updated %}<span class="muted small">{{ t.updated }} {{ updated | when }}</span>{% endif %}
-</div>
+</section>
 
-<div class="grid-2">
-  <section class="card">
-    <h2>{{ t.compare }}</h2>
-    <div class="table-wrap"><table class="compare">
-      <thead><tr><th>{{ t.model }}</th><th class="n hide-sm">{{ t.bets }}</th><th class="n hide-sm">{{ t.settled }}</th>
-        <th class="n">{{ t.pnl }}</th><th class="n">{{ t.roi }}</th><th class="n" title="{{ t.clv_help }}">{{ t.clv }} ⓘ</th></tr></thead>
-      <tbody>
-      {% for m in overview %}
-        <tr class="{{ 'on' if m.key == model }}">
-          <td><a href="{{ url(model=m.key, ev=None) }}"><span class="dot s{{ m.slot }}"></span> {{ m.label }}</a></td>
-          <td class="n hide-sm">{{ m.bets }}</td><td class="n hide-sm">{{ m.settled }}</td>
-          <td class="n {{ sign(m.pnl) }}">{{ m.pnl | num(2, True) }}</td>
-          <td class="n {{ sign(m.roi) }}">{{ m.roi | pct }}</td>
-          <td class="n {{ sign(m.clv) }}">{{ m.clv | pct }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-    <p class="muted small" style="margin:10px 0 0">{{ t.clv_help }}</p>
-  </section>
-
-  <section class="card">
-    <h2>{{ t.cum }}</h2>
-    <div class="legend">{% for s in chart %}<span><i class="dot s{{ s.slot }}"></i>{{ s.label }}</span>{% endfor %}</div>
-    <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="{{ t.cum }}; {{ tr('the comparison table has the same figures', 'אותם נתונים מופיעים בטבלת ההשוואה') }}"></canvas></div>
-  </section>
-</div>
+<!-- one card per model: pick one to see its bets -->
+<section class="db-models" aria-label="{{ tr('Models', 'מודלים') }}">
+  {% for m in overview %}
+  <a class="db-model{{ ' on' if m.key == model }}" href="{{ url(model=m.key, page=None, ev=None) }}#bets">
+    <div class="db-mname"><i class="dot s{{ m.slot }}"></i>{{ m.label }}</div>
+    <div class="db-mpnl {{ sign(m.pnl) }}">{{ m.pnl | num(2, True) }} <span>{{ tr('units', 'יחידות') }}</span></div>
+    <div class="db-mstats">
+      <span>{{ tr('Return', 'תשואה') }} <b class="{{ sign(m.roi) }}" dir="ltr">{{ m.roi | pct }}</b></span>
+      <span>{{ m.settled }} {{ tr('bets', 'הימורים') }}</span>
+      <span>{{ m.win_rate | pct(0, False) }} {{ tr('won', 'זכו') }}</span>
+    </div>
+    <p class="db-mdesc">{{ m.short }}</p>
+  </a>
+  {% endfor %}
+</section>
 
 <section class="card">
-  <div class="tabs">
-    {% for m in overview %}<a class="tab {{ 'on' if m.key == model }}" href="{{ url(model=m.key, ev=None) }}"><i class="dot s{{ m.slot }}"></i>{{ m.label }}</a>{% endfor %}
+  <div class="db-cardhead">
+    <h2>{{ tr('Profit over time', 'רווח לאורך זמן') }}</h2>
+    <div class="legend">{% for s in chart %}<span><i class="dot s{{ s.slot }}"></i>{{ s.label }}</span>{% endfor %}</div>
   </div>
-  <div class="model-head">
-    <p>{{ models[model]['description_he'] if lang == 'he' else models[model].description }}</p>
-    <label class="inline">{{ t.min_ev }}
-      <select onchange="location.href=this.value">
-        {% for v in ev_options %}<option value="{{ url(ev=v) }}" {{ 'selected' if v == min_ev }}>{{ t.all if v is none else ((v * 100) | pct(0, False)) }}</option>{% endfor %}
-      </select>
-    </label>
+  <div class="chart-box" dir="ltr"><canvas id="pnl" role="img" aria-label="{{ tr('Profit of each model over time, in units; the model cards above have the same totals', 'הרווח של כל מודל לאורך זמן ביחידות; אותם סכומים בכרטיסי המודלים למעלה') }}"></canvas></div>
+  <p class="muted small db-note">{{ tr('1 unit = the stake of one bet. +20 units means the model is 20 stakes ahead after all its bets.', 'יחידה = הסכום של הימור אחד. ‎+20 יחידות אומר שהמודל מוביל ב-20 הימורים אחרי כל ההימורים שלו.') }}</p>
+</section>
+
+{% set cur = (overview | selectattr('key', 'equalto', model) | list)[0] %}
+{% set s = sel.stats %}
+<section class="card" id="bets">
+  <div class="db-cardhead">
+    <h2><i class="dot s{{ cur.slot }}"></i> {{ cur.label }}</h2>
+  </div>
+  <p class="db-desc">{{ models[model]['description_he'] if lang == 'he' else models[model].description }}</p>
+
+  <div class="db-kpis">
+    <div class="db-kpi"><div class="k">{{ tr('Profit', 'רווח') }}</div><div class="v {{ sign(s.pnl) }}">{{ s.pnl | num(2, True) }}</div><div class="s">{{ tr('units', 'יחידות') }}</div></div>
+    <div class="db-kpi"><div class="k">{{ tr('Return per bet', 'תשואה להימור') }}</div><div class="v {{ sign(s.roi) }}">{{ s.roi | pct }}</div><div class="s">{{ s.settled }} {{ tr('finished bets', 'הימורים שהסתיימו') }}</div></div>
+    <div class="db-kpi"><div class="k">{{ tr('Win rate', 'אחוז זכייה') }}</div><div class="v">{{ s.win_rate | pct(0, False) }}</div><div class="s" dir="ltr">{{ s.won }} / {{ s.settled }}</div></div>
+    <div class="db-kpi"><div class="k">{{ tr('Open bets', 'הימורים פתוחים') }}</div><div class="v">{{ sel.open | length + sel.awaiting | length }}</div><div class="s">{{ sel.awaiting | length }} {{ tr('waiting for result', 'מחכים לתוצאה') }}</div></div>
   </div>
 
-  {% set s = sel.stats %}
-  <div class="kpis">
-    <div class="kpi lead" title="{{ t.clv_help }}"><div class="k">{{ t.clv }}</div><div class="v {{ sign(s.clv) }}">{{ s.clv | pct }}</div><div class="s">{{ s.settled }} {{ t.settled | lower }}</div></div>
-    <div class="kpi"><div class="k">{{ t.pnl }}</div><div class="v {{ sign(s.pnl) }}">{{ s.pnl | num(2, True) }}</div><div class="s">{{ tr('units', 'יחידות') }}</div></div>
-    <div class="kpi"><div class="k">{{ t.roi }}</div><div class="v {{ sign(s.roi) }}">{{ s.roi | pct }}</div><div class="s">&nbsp;</div></div>
-    <div class="kpi"><div class="k">{{ t.win_rate }}</div><div class="v">{{ s.win_rate | pct(0, False) }}</div><div class="s">{{ s.won }}/{{ s.settled }}</div></div>
-    <div class="kpi"><div class="k">{{ t.avg_odds }}</div><div class="v">{{ s.avg_odds | num }}</div><div class="s">&nbsp;</div></div>
-    <div class="kpi"><div class="k">{{ t.open }}</div><div class="v">{{ s.open }}</div><div class="s">{{ sel.awaiting | length }} {{ t.awaiting | lower }}</div></div>
-  </div>
-
-  <h3>{{ t.open }} ({{ sel.open | length }})</h3>
-  {% if sel.open %}{{ bet_table(sel.open) }}{% else %}<p class="empty">{{ t.none_open }}</p>{% endif %}
+  <h3>{{ tr('Upcoming bets', 'הימורים קרובים') }} ({{ sel.open | length }})</h3>
+  {% if sel.open %}{{ bet_table(sel.open) }}{% else %}<p class="empty">{{ tr('No open bets right now. New ones appear every 3 hours.', 'אין כרגע הימורים פתוחים. חדשים מופיעים כל 3 שעות.') }}</p>{% endif %}
 
   {% if sel.awaiting %}
-  <h3>{{ t.awaiting }} ({{ sel.awaiting | length }})</h3>
+  <h3>{{ tr('Waiting for the result', 'מחכים לתוצאה') }} ({{ sel.awaiting | length }})</h3>
   {{ bet_table(sel.awaiting) }}
   {% endif %}
 
-  <h3>{{ t.history }} ({{ sel.settled | length }})</h3>
-  {% if sel.settled %}{{ bet_table(sel.settled, True) }}{% else %}<p class="empty">{{ t.none_settled }}</p>{% endif %}
+  <h3 id="finished">{{ tr('Finished bets', 'הימורים שהסתיימו') }} ({{ sel.settled | length }})</h3>
+  {% if settled %}
+    {{ bet_table(settled, True) }}
+    {% if pages > 1 %}
+    <nav class="pager" aria-label="{{ tr('Pages', 'עמודים') }}">
+      {% if page_no > 1 %}<a class="btn" href="{{ url(page=page_no - 1 if page_no > 2 else None) }}#finished">{{ tr('← Newer', 'חדשים יותר →') }}</a>{% endif %}
+      <span class="muted small">{{ tr('Page', 'עמוד') }} {{ page_no }} / {{ pages }}</span>
+      {% if page_no < pages %}<a class="btn" href="{{ url(page=page_no + 1) }}#finished">{{ tr('Older →', '← ישנים יותר') }}</a>{% endif %}
+    </nav>
+    {% endif %}
+  {% else %}<p class="empty">{{ t.none_settled }}</p>{% endif %}
 </section>
-
-{% if picks %}
-<section class="card">
-  <details class="more">
-    <summary>{{ t.winner_picks }}: {{ picks.stats.bets }} {{ tr('bets', 'הימורים') }} · {{ t.pnl }} {{ picks.stats.pnl | num(2, True) }} · {{ t.roi }} {{ picks.stats.roi | pct }}</summary>
-    <p class="muted small">{{ tr("The model's own picks, bet at Winner's odds (first time its rule fires). Shown for comparison with the Polymarket results above.", 'הבחירות של המודל עצמו, בהימור ביחסי Winner (בפעם הראשונה שהכלל שלו מתקיים). מוצג להשוואה עם התוצאות בפולימרקט למעלה.') }}</p>
-    {% if picks.open %}<h3>{{ t.open }} ({{ picks.open | length }})</h3>{{ pick_table(picks.open) }}{% endif %}
-    {% if picks.awaiting %}<h3>{{ t.awaiting }} ({{ picks.awaiting | length }})</h3>{{ pick_table(picks.awaiting) }}{% endif %}
-    <h3>{{ t.history }} ({{ picks.settled | length }})</h3>
-    {% if picks.settled %}{{ pick_table(picks.settled, True) }}{% else %}<p class="empty">{{ t.none_settled }}</p>{% endif %}
-  </details>
-</section>
-{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -160,6 +121,7 @@
   if (!window.Chart || !el) return;
   let chart;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const units = {{ tr('units', 'יחידות') | tojson }};
   // Direct label at each line's end (identity is never colour alone); text uses ink, not the series colour.
   const endLabels = {
     id: 'endLabels',
@@ -189,7 +151,7 @@
         maintainAspectRatio: false, animation: false,
         interaction: { mode: 'nearest', intersect: false },
         plugins: { legend: { display: false },
-          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${c.parsed.y.toFixed(2)} {{ tr('units', 'יחידות') }}` } } },
+          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${c.parsed.y.toFixed(2)} ${units}` } } },
         scales: {
           x: { type: 'time', time: { unit: 'day', tooltipFormat: 'dd MMM HH:mm' }, grid: { display: false },
                border: { color: grid }, ticks: { color: muted, maxRotation: 0 } },
