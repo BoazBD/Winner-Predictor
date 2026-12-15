@@ -17,7 +17,7 @@ import numpy as np, pandas as pd
 
 GAMMA = "https://gamma-api.polymarket.com/events"
 GAMMA_MARKETS = "https://gamma-api.polymarket.com/markets"
-CLOB_HISTORY = "https://clob.polymarket.com/prices-history"
+PRICE_HISTORY = "https://data-api.polymarket.com/v2/prices-history"   # the CLOB one was retired on 2026-12-14
 TRADES = "https://data-api.polymarket.com/v2/trades"
 SOCCER_TAG = 100350
 DEFAULT_FEE_RATE = 0.05
@@ -79,13 +79,15 @@ def _parse(e):
 
 def price_at(token, ts, lookback_h=8):
     """Polymarket price of a "Yes" token at UTC time `ts` (last point at or before it), or None if it did not trade
-    in the `lookback_h` hours before."""
+    in the `lookback_h` hours before. Uses the data API (Polymarket retired CLOB price history on 2026-12-14)."""
     end = int(pd.Timestamp(ts).timestamp())
-    r = requests.get(CLOB_HISTORY, params=dict(market=token, startTs=end - lookback_h * 3600, endTs=end, fidelity=10),
-                     timeout=30)
+    start = end - lookback_h * 3600
+    r = requests.get(PRICE_HISTORY, params=dict(tokenId=token, start=start, end=end, bucketSeconds=600), timeout=30)
+    if r.status_code in (404, 410):     # no history for this market: no price
+        return None
     r.raise_for_status()
-    h = [x for x in r.json().get("history") or [] if x["t"] <= end]   # the API can return points after endTs
-    return float(h[-1]["p"]) if h else None
+    h = [x for x in r.json().get("data") or [] if start <= x["timestamp"] <= end and x.get("price") is not None]
+    return float(h[-1]["price"]) if h else None
 
 
 def max_yes_buy(cond, since, until, max_pages=15):

@@ -33,6 +33,7 @@ DRY = os.environ.get("DRY_RUN", "0") == "1"
 MODEL_NAME = "value_v1"
 TMP = "/tmp/winner_live"
 PRED_COL, PICK_COL, STATE_DOC = "predictions", "profitable_predictions", "winner_model_state"
+ARCHIVE_COL = "game_archive"     # finished games keep their last prediction (site: a page per game that never dies)
 SLACK_COL, SLACK_STATE = "slack_picks", "slack_model_state"
 ODF_COL, ODF_STATE = "oddsflow_picks", "oddsflow_model_state"
 PAPER_COL, PAPER_STATE = "paper_bets", "paper_state"
@@ -185,7 +186,12 @@ def write_firestore(docs, run_ts):
             p = dict(d); p.update(prediction=OUTCOME[side], expected_value=d[f"{k}_ev"], confidence=d[f"{k}_prob"], is_profitable=True,
                           pick_side=side, pick_odds=d["odds"][["home", "draw", "away"][side]], picked_at=run_ts.isoformat())
             stats["new_picks"] += _create(PICK_COL, pid, p); picked.add(pid)
-    for uid in set(state.get("games", [])) - set(docs):          # game no longer open -> drop from 'predictions'
+    gone = sorted(set(state.get("games", [])) - set(docs))      # game no longer open -> archive it, drop from 'predictions'
+    old = {s.id: s.to_dict() for s in db.get_all([db.collection(PRED_COL).document(u) for u in gone])} if gone else {}
+    for uid in gone:
+        if old.get(uid):
+            add("set", db.collection(ARCHIVE_COL).document(uid), {**old[uid], "status": "pending", "archived_at": run_ts.isoformat()})
+            stats["archived"] = stats.get("archived", 0) + 1
         add("delete", db.collection(PRED_COL).document(uid)); stats["deleted"] += 1
     if n: batch.commit()
     picked = sorted(p for p in picked if p.rsplit("_", 1)[0] in docs)
@@ -348,6 +354,10 @@ def run_value(df, run_ts, dry):
         out["flagged"] = flagged[:20]
     else:
         out.update(write_firestore(docs, run_ts)); out["settled"] = settle(run_ts)
+        try:                                                        # final scores for the archived games' pages
+            out["archive_settled"] = settle(run_ts, ARCHIVE_COL)
+        except Exception as e:
+            log.error("archive settle failed: %s", e); out["archive_settled"] = {"error": str(e)}
     return out
 
 # ---------------------------------------------------------------------------------------------
