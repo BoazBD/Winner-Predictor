@@ -176,13 +176,20 @@ def _db():
     return _db.c
 
 
-def run(now=None, dry=False, time_left=lambda: 1e9):
+# The football book. Other books (sweep_cs.py: Counter-Strike) run the same engine with their own universe and Firestore
+# names; need_wf=False drops the Winner check (no Winner price exists for them).
+FOOTBALL = dict(model=MODEL, pos_col=POS_COL, state_doc="sweep_state", status_doc="sweep_status", need_wf=True)
+
+
+def run(now=None, dry=False, time_left=lambda: 1e9, book=FOOTBALL, uni=None):
     now = pd.Timestamp.now("UTC") if now is None else pd.Timestamp(now)
     now_ts = int(now.timestamp())
     db = _db()
     meta = db.collection("meta")
-    uni = meta.document("sweep_universe").get().to_dict() or {}
-    st_ref = meta.document("sweep_state"); st = st_ref.get().to_dict() or {}
+    pos_col, need_wf = book["pos_col"], book["need_wf"]
+    if uni is None:
+        uni = meta.document("sweep_universe").get().to_dict() or {}
+    st_ref = meta.document(book["state_doc"]); st = st_ref.get().to_dict() or {}
     games = {g["uid"]: g for g in uni.get("games", [])}
     cool = {k: v for k, v in (st.get("cool") or {}).items() if v > now_ts}
     # orders of the last run, plus older ones whose trades could not be read then (each live until its until_ts)
@@ -192,7 +199,7 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
                settled=0, orders=0, games_quoted=0, errors=0)
 
     # ---------------- trades needed: last run's orders + open positions
-    pos_docs = [(d.id, d.to_dict()) for d in db.collection(POS_COL).where("status", "in", ["open", "held"]).stream()]
+    pos_docs = [(d.id, d.to_dict()) for d in db.collection(pos_col).where("status", "in", ["open", "held"]).stream()]
     need = {}
     for o in to_check:
         need[o["cond"]] = min(need.get(o["cond"], 10 ** 12), o["placed_ts"])
@@ -240,7 +247,7 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
         g = games.get(o["uid"], {})
         cool[key] = int(m.ts.iloc[i]) + COOL_MIN * 60
         pid = f'{key}_{int(m.ts.iloc[i])}'
-        doc = dict(model_name=MODEL, game_id=o["uid"], outcome=o["o"], side=o["s"], level=o["lvl"],
+        doc = dict(model_name=book["model"], game_id=o["uid"], outcome=o["o"], side=o["s"], level=o["lvl"],
                    cond=o["cond"], fee_rate=o.get("fee_rate", 0.05),
                    home_team=g.get("home"), away_team=g.get("away"), english_home_team=g.get("en_home"),
                    english_away_team=g.get("en_away"), league=g.get("league"), english_league=g.get("en_league"),
@@ -314,7 +321,7 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
             log.warning("settle %s failed: %s", pid, e)
 
     # ---------------- 2b. verify fills about VERIFY_AFTER_MIN after they happened; void the ones the data does not support
-    for d in db.collection(POS_COL).where("status", "in", ["open", "held", "closed"]).stream():
+    for d in db.collection(pos_col).where("status", "in", ["open", "held", "closed"]).stream():
         p = d.to_dict()
         if p.get("verified") is not None or now_ts - p["fill_ts"] < VERIFY_AFTER_MIN * 60:
             continue
@@ -343,22 +350,23 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
         mids = prices_now([oc["token"] for _, oc in toks])
         for uid, oc in toks:
             c = mids.get(oc["token"])
-            if c is None or oc.get("wf") is None:
+            if c is None or (need_wf and oc.get("wf") is None):
                 continue
             g = games[uid]
             for s in (1, -1):
                 cs = round(c if s > 0 else 1 - c, 4)
                 if not BAND[0] <= cs <= BAND[1]:
                     continue
-                wf = oc["wf"] if s > 0 else 1 - oc["wf"]
+                wf = None if oc.get("wf") is None else (oc["wf"] if s > 0 else 1 - oc["wf"])
                 for lvl, (dm, f) in LEVELS.items():
                     L = floor_c(min(cs - dm, cs * (1 - f)))
                     key = f'{uid}_{oc["o"]}_{s}_{lvl}'
-                    if L < LMIN or wf - L < GAP - 1e-9 or key in cool:
+                    if L < LMIN or (need_wf and wf - L < GAP - 1e-9) or key in cool:
                         continue
                     orders.append(dict(uid=uid, o=oc["o"], s=s, lvl=lvl, cond=oc["cond"],
                                        fee_rate=oc.get("fee_rate", 0.05), kick_ts=g["kick_ts"], c=cs, L=L,
-                                       T=max(floor_c(cs), round(L + 0.01, 2)), wf=round(wf, 4), placed_ts=now_ts))
+                                       T=max(floor_c(cs), round(L + 0.01, 2)), wf=None if wf is None else round(wf, 4),
+                                       placed_ts=now_ts))
         res["games_quoted"] = len({o["uid"] for o in orders})
     elif age_h > UNIVERSE_MAX_AGE_H:
         res["skipped"] = f"universe is {age_h:.1f} h old"
@@ -372,11 +380,11 @@ def run(now=None, dry=False, time_left=lambda: 1e9):
         return res
     batch = db.batch()
     for pid, p in updates.items():
-        batch.set(db.collection(POS_COL).document(pid), p)
+        batch.set(db.collection(pos_col).document(pid), p)
     batch.commit()
     st_ref.set(dict(orders=orders, pending=pending, cool=cool, last_run=now.isoformat()))
     live = sorted(orders, key=lambda o: o["kick_ts"])
-    meta.document("sweep_status").set(dict(
+    meta.document(book["status_doc"]).set(dict(
         last_run=now.isoformat(), universe_updated=uni.get("updated"), games_in_window=len(todo),
         games_quoted=res["games_quoted"], orders=len(orders), locked_usd=round(sum(o["L"] * SHARES for o in orders), 2),
         shares_per_order=SHARES, result=res,

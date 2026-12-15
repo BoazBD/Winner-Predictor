@@ -241,14 +241,15 @@ def get_team_names():
     return db_firestore.collection("meta").document("team_names").get().to_dict() or {}
 
 
-def get_sweep():
-    """sweep_v1 (5-minute Lambda): every position (one per paper fill; a few a week) and the last run's status."""
+def get_sweep(col="sweep_positions", status_doc="sweep_status"):
+    """sweep_v1 (5-minute Lambda): every position (one per paper fill; a few a week) and the last run's status.
+    The Counter-Strike book (sweep_cs) uses cs_positions / cs_status."""
     positions = []
-    for d in db_firestore.collection("sweep_positions").stream():
+    for d in db_firestore.collection(col).stream():
         p = d.to_dict()
         p["doc_id"] = d.id
         positions.append(p)
-    status = db_firestore.collection("meta").document("sweep_status").get().to_dict() or {}
+    status = db_firestore.collection("meta").document(status_doc).get().to_dict() or {}
     return dict(positions=positions, status=status)
 
 

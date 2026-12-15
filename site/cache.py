@@ -37,6 +37,7 @@ class DataStore:
                 picks = {c: ex.submit(fetch_pick_docs, c, self._raw.get(c)) for c in PICK_COLLECTIONS}
                 predictions, names = ex.submit(get_all_predictions_from_firestore), ex.submit(get_team_names)
                 sweep = ex.submit(get_sweep)
+                cs = ex.submit(get_sweep, "cs_positions", "cs_status")
                 raw = {c: f.result() for c, f in picks.items()}
                 predictions, names = predictions.result(), names.result()
                 try:                    # the sweep tab is separate: its failure must not block the rest of the site
@@ -44,6 +45,11 @@ class DataStore:
                 except Exception:
                     logger.exception("sweep read failed")
                     sweep = self._data.get("sweep", dict(positions=[], status={}))
+                try:
+                    cs = cs.result()
+                except Exception:
+                    logger.exception("cs read failed")
+                    cs = self._data.get("cs", dict(positions=[], status={}))
             self._data = {
                 "profitable_games": get_profitable_games_from_firestore(raw["profitable_predictions"].values()),
                 "all_predictions": predictions,
@@ -52,6 +58,7 @@ class DataStore:
                 "paper_bets": get_slack_picks_from_firestore(raw["paper_bets"].values()),
                 "team_names": names,
                 "sweep": sweep,
+                "cs": cs,
                 "refreshed_at": datetime.now(),
             }
             self._raw = raw

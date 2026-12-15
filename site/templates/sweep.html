@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ SEO[lang].sweep[0] }}{% endblock %}
-{% block description %}{{ SEO[lang].sweep[1] }}{% endblock %}
+{% block title %}{{ SEO[lang][page][0] }}{% endblock %}
+{% block description %}{{ SEO[lang][page][1] }}{% endblock %}
 
 {% macro sign(x) %}{{ 'pos' if x and x > 0 else ('neg' if x and x < 0 else '') }}{% endmacro %}
 {% macro cents(x) %}{% if x is none %}–{% elif x < 0.01 %}{{ (x * 100) | round(1) }}¢{% else %}{{ ((x * 100) | round(1)) | string | replace('.0', '') }}¢{% endif %}{% endmacro %}
@@ -10,11 +10,21 @@
 {% set he = lang == 'he' %}
 <div class="intro">
   <div>
+    {% if cs %}
+    <h1>{{ 'תופס פאניקה בקאונטר-סטרייק' if he else 'Counter-Strike panic catcher' }}</h1>
+    <p>{% if he %}אותו בוט כמו תופס הפאניקה, על משחקי קאונטר-סטרייק (CS2) בפולימרקט. הוא מציב פקודות קנייה זולות לפני
+      המשחק, קונה כשמישהו מוכר בבהלה, ומוכר כשהמחיר חוזר. משחקים יש כמעט כל שעה ביממה. מסחר מדומה במחירים האמיתיים של
+      פולימרקט, בניסיון מאז 15 בדצמבר 2026.
+      {% else %}The same bot as the Panic catcher, on Counter-Strike (CS2) matches on Polymarket. It keeps cheap buy orders
+      waiting before the match, buys when someone sells in a panic, and sells when the price comes back. There are matches
+      almost around the clock. Paper trading at real Polymarket prices, on trial since 15 December 2026.{% endif %}</p>
+    {% else %}
     <h1>{{ t.sweep }}: {{ 'בוט מסחר AI בפולימרקט' if he else 'AI trading bot for Polymarket' }}</h1>
     <p>{% if he %}בוט שמציב פקודות קנייה זולות לפני המשחק. כשמישהו מוכר בבהלה והמחיר צונח לרגע, אנחנו קונים בזול, ומוכרים
       דקות אחר כך כשהמחיר חוזר. מסחר מדומה במחירים האמיתיים של פולימרקט.
       {% else %}A bot that keeps cheap buy orders waiting before kickoff. When someone sells in a panic and the price drops for
       a moment, we buy cheap, then sell minutes later when the price comes back. Paper trading at real Polymarket prices.{% endif %}</p>
+    {% endif %}
   </div>
   <span class="muted small">{% if last_run %}{{ 'ריצה אחרונה' if he else 'Last run' }} {{ last_run | when }}{% endif %}</span>
 </div>
@@ -44,15 +54,15 @@
       <tr>
         <td data-l="{{ 'מתי קנינו' if he else 'When we bought' }}">
           <span class="big">{{ r.filled | when('%H:%M') }}</span>
-          <span class="sub">{{ r.filled | when('%a %d %b') }}{% if r.mins %} · {{ r.mins | round | int }} {{ 'דק׳ לפני המשחק' if he else 'min before kickoff' }}{% endif %}</span>
+          <span class="sub">{{ r.filled | when('%a %d %b') }}{% if r.mins %} · {{ r.mins | round | int }} {{ 'דק׳ לפני המשחק' if he else ('min before the match' if cs else 'min before kickoff') }}{% endif %}</span>
         </td>
         <td class="game" data-l="{{ 'משחק' if he else 'Game' }}">
           <span class="big">{{ r.home }} {{ 'נגד' if he else 'vs' }} {{ r.away }}</span>
-          <span class="sub">{{ 'פתיחה' if he else 'Kickoff' }} {{ r.kickoff | when('%a %d %b, %H:%M') }}{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}</span>
+          <span class="sub">{{ 'פתיחה' if he else ('Starts' if cs else 'Kickoff') }} {{ r.kickoff | when('%a %d %b, %H:%M') }}{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">{{ t.poly }} ↗</a>{% endif %}</span>
         </td>
         <td data-l="{{ 'מה קנינו' if he else 'What we bought' }}">
           <span class="chip">{{ r.token }}</span>
-          {% if r.q_sm %}<span class="sub">{{ 'בגרסת $1,000:' if he else '$1,000 version:' }} {{ r.q_sm | num(0) }} {{ 'מניות' if he else 'shares' }}</span>{% endif %}
+          {% if r.q_sm and not cs %}<span class="sub">{{ 'בגרסת $1,000:' if he else '$1,000 version:' }} {{ r.q_sm | num(0) }} {{ 'מניות' if he else 'shares' }}</span>{% endif %}
         </td>
         <td class="n" data-l="{{ 'מניות' if he else 'Shares' }}">
           <span class="big">{{ r.q | num(0) if r.q >= 1 else r.q | num(1) }}</span>
@@ -86,9 +96,13 @@
     {% endfor %}
     </tbody>
   </table></div>
-  <p class="small muted sw-foot">{% if he %}"לא X" = מניה שמשלמת אם X לא קורה. השעות לפי שעון ישראל. המחירים בסנטים למניה; מניה שצדקה משלמת $1.
+  {% if cs %}<p class="small muted sw-foot">{% if he %}השעות לפי שעון ישראל. המחירים בסנטים למניה; מניה שצדקה משלמת $1.
+    {% else %}Times are Israel time. Prices are cents per share; a share that turns out right pays $1.{% endif %}</p>
+  {% else %}<p class="small muted sw-foot">{% if he %}"לא X" = מניה שמשלמת אם X לא קורה. השעות לפי שעון ישראל. המחירים בסנטים למניה; מניה שצדקה משלמת $1.
     {% else %}"Not a draw" / "X doesn't win" = a share that pays if that does <i>not</i> happen. Times are Israel time. Prices are
-    cents per share; a share that turns out right pays $1.{% endif %}</p>
+    cents per share; a share that turns out right pays $1.{% endif %}</p>{% endif %}
+  {% elif cs %}
+  <p class="empty">{{ 'עוד אין עסקאות. בבקטסט היו בערך 50–80 קניות בחודש, רובן קטנות.' if he else 'No trades yet. The backtest had about 50–80 buys a month, most of them small.' }}</p>
   {% else %}
   <p class="empty">{{ 'עוד אין עסקאות. זה נורמלי: מכירות בהלה נדירות (בערך 3–7 בחודש).' if he else 'No trades yet. That is normal: panic sales are rare (about 3–7 a month).' }}</p>
   {% endif %}
@@ -101,6 +115,7 @@
 </section>
 {% endif %}
 
+{% if not cs %}
 <section class="card">
   <h2>{{ 'גרסת $1,000' if he else 'The $1,000 version' }}</h2>
   <p class="small muted">{% if he %}אותן פקודות בגודל שחשבון של $1,000 יכול להרשות: עד ${{ (small.budget or 800) | num(0) }} בפקודות ממתינות,
@@ -117,17 +132,18 @@
   <div class="chart-box" dir="ltr"><canvas id="pnl-sm" role="img" aria-label="{{ 'רווח מצטבר בדולרים של גרסת $1,000' if he else 'Cumulative profit in dollars of the $1,000 version' }}"></canvas></div>
   {% endif %}
 </section>
+{% endif %}
 
 <section class="card">
   <details class="more">
     <summary>{{ 'פקודות שממתינות עכשיו' if he else 'Orders waiting now' }} ({{ live | length }})</summary>
     {% if live %}
     <div class="table-wrap"><table>
-      <thead><tr><th>{{ t.kickoff }}</th><th>{{ 'משחק' if he else 'Game' }}</th><th>{{ 'קונים' if he else 'Buy' }}</th><th class="n">{{ 'מחיר עכשיו' if he else 'Price now' }}</th><th class="n">{{ 'ההצעה שלנו' if he else 'Our bid' }}</th><th class="n">{{ 'מניות ($1,000)' if he else 'Shares ($1,000)' }}</th></tr></thead>
+      <thead><tr><th>{{ t.kickoff }}</th><th>{{ 'משחק' if he else 'Game' }}</th><th>{{ 'קונים' if he else 'Buy' }}</th><th class="n">{{ 'מחיר עכשיו' if he else 'Price now' }}</th><th class="n">{{ 'ההצעה שלנו' if he else 'Our bid' }}</th>{% if not cs %}<th class="n">{{ 'מניות ($1,000)' if he else 'Shares ($1,000)' }}</th>{% endif %}</tr></thead>
       <tbody>
       {% for o in live %}
         <tr><td class="t">{{ o.kickoff | when }}</td><td class="match">{{ o.home }} {{ 'נגד' if he else 'vs' }} {{ o.away }}</td><td>{{ o.token }}</td>
-          <td class="n">{{ cents(o.c) }}</td><td class="n">{{ cents(o.L) }}</td><td class="n">{{ o.sm | num(0) }}</td></tr>
+          <td class="n">{{ cents(o.c) }}</td><td class="n">{{ cents(o.L) }}</td>{% if not cs %}<td class="n">{{ o.sm | num(0) }}</td>{% endif %}</tr>
       {% endfor %}
       </tbody>
     </table></div>
@@ -135,7 +151,29 @@
   </details>
   <details class="more">
     <summary>{{ 'איך זה עובד' if he else 'How it works' }}</summary>
-{% if he %}
+{% if cs and he %}
+    <ul class="small">
+      <li><b>אילו משחקים:</b> כל משחק קאונטר-סטרייק בפולימרקט (שוק "מי מנצח"), משלוש שעות ועד 10 דקות לפני ההתחלה, לשתי
+        הקבוצות. המחיר צריך להיות בין 8 ל-92 סנט.</li>
+      <li><b>שתי פקודות קנייה לכל קבוצה:</b> אחת בנמוך מבין (המחיר פחות 15 סנט) ו-60% מהמחיר, ואחת בנמוך מבין (המחיר פחות
+        20 סנט) וחצי מהמחיר, 500 מניות כל אחת. קנייה נספרת רק כשעסקה אמיתית ירדה מתחת למחיר שלנו, ורק על המניות שנסחרו שם.</li>
+      <li><b>אין בדיקה מול Winner:</b> ל-Winner אין מחירים למשחקים האלה, ולכן הרווח לכל קנייה נמוך יותר מבכדורגל.</li>
+      <li><b>מכירה:</b> כמו בתופס הפאניקה: במחיר שלפני הנפילה, ומה שנשאר 5 דקות לפני ההתחלה נמכר; אחרת מחזיקים עד התוצאה.</li>
+      <li><b>ציפיות</b> (בקטסט, יולי–נובמבר 2026): בערך 50–80 קניות בחודש, רובן קטנות, בערך 24%–48% רווח על כל דולר.</li>
+    </ul>
+{% elif cs %}
+    <ul class="small">
+      <li><b>Which matches:</b> every Counter-Strike match-winner market on Polymarket, from 3 hours to 10 minutes before the
+        scheduled start, for both teams. The price must be 8–92¢.</li>
+      <li><b>Two buy orders per team:</b> one at the lower of (price − 15¢) and 60% of the price, one at the lower of
+        (price − 20¢) and half the price, 500 shares each. A buy only counts when a real Polymarket trade went below our
+        price, and only for the shares that traded there.</li>
+      <li><b>No Winner check:</b> Winner has no prices for these matches, so each buy earns less than in football.</li>
+      <li><b>Selling:</b> as in the Panic catcher: at the price from before the dump; whatever is left 5 minutes before the
+        start is sold, otherwise held to the result.</li>
+      <li><b>Expectations</b> (backtest, Jul–Nov 2026): about 50–80 buys a month, most of them small, about +24% to +48% per $ spent.</li>
+    </ul>
+{% elif he %}
     <ul class="small">
       <li><b>אילו משחקים:</b> כל משחק של Winner שהותאם לפולימרקט, משלוש שעות ועד 10 דקות לפני הפתיחה, לכל תוצאה בשני
         הצדדים ("X מנצחת" ו-"X לא מנצחת"). המחיר צריך להיות בין 8 ל-92 סנט.</li>

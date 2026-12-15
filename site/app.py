@@ -60,6 +60,9 @@ SEO = {
         sweep=('Polymarket Trading Bot: AI That Buys Panic Sales for Profit',
                'An automated Polymarket trading bot that catches panic sales in football (soccer) markets in real time and '
                'sells them back for profit. Every trade tracked live.'),
+        cs=('Counter-Strike Trading Bot on Polymarket: Catching CS2 Panic Sales',
+            'A Polymarket trading bot for Counter-Strike (CS2) esports matches: it catches panic sales before the match '
+            'and sells them back when the price recovers. Paper trading at real prices, every trade tracked live.'),
         live=('AI Trading Bot With Real Money on Polymarket: Live Profit',
               'Watch an AI betting bot trade real money on Polymarket football in real time: open orders, every trade, '
               'profit and loss, updated every minute.'),
@@ -79,6 +82,9 @@ SEO = {
         sweep=('בוט מסחר בפולימרקט: AI שקונה מכירות פאניקה ברווח',
                'בוט מסחר אוטומטי בפולימרקט שתופס מכירות פאניקה בשווקי כדורגל בזמן אמת ומוכר אותן חזרה ברווח. '
                'כל עסקה, תשואה ורווח במעקב חי.'),
+        cs=('בוט מסחר קאונטר-סטרייק בפולימרקט: תופס מכירות פאניקה ב-CS2',
+            'בוט מסחר בפולימרקט למשחקי קאונטר-סטרייק (CS2): תופס מכירות פאניקה לפני המשחק ומוכר כשהמחיר חוזר. '
+            'מסחר מדומה במחירים אמיתיים, כל עסקה במעקב חי.'),
         live=('בוט AI שסוחר בכסף אמיתי בפולימרקט: רווח בזמן אמת',
               'צפו בבוט הימורים מבוסס AI שסוחר בכסף אמיתי על כדורגל בפולימרקט בזמן אמת: פקודות פתוחות, כל עסקה, '
               'רווח והפסד, מתעדכן כל דקה.'),
@@ -94,7 +100,7 @@ HEBREW = re.compile('[֐-׿]')
 OUTCOMES = {'Home Win': 0, 'Draw': 1, 'Away Win': 2}
 
 TEXT = {
-    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', live='Real money', news='Insider follower', title='AI football predictions and value bets',
+    'en': dict(dashboard='Dashboard', games='Games', about='About', sweep='Panic catcher', cs='Counter-Strike', live='Real money', news='Insider follower', title='AI football predictions and value bets',
                subtitle="Every 3 hours each model scores the open Winner games that are also on Polymarket. When a "
                         "model's probability beats the Polymarket price (taker fee included) by 3%, the outcome is "
                         "bought for 1 unit. Simulation only, no real money is bet.",
@@ -107,7 +113,7 @@ TEXT = {
                clv_help="Closing-line value: the Polymarket price at kickoff vs what the bet cost. Above 0 over many "
                         "bets means the bets beat the market, and it shows long before profit does.",
                win_rate='Win rate', avg_odds='Avg odds', table='Table'),
-    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', live='כסף אמיתי', news='עוקב מקורבים', title='תחזיות כדורגל AI והימורי ערך',
+    'he': dict(dashboard='לוח בקרה', games='משחקים', about='אודות', sweep='תופס פאניקה', cs='קאונטר-סטרייק', live='כסף אמיתי', news='עוקב מקורבים', title='תחזיות כדורגל AI והימורי ערך',
                subtitle='כל 3 שעות כל מודל מעריך את משחקי Winner הפתוחים שקיימים גם בפולימרקט. כשההסתברות של המודל '
                         'עולה על מחיר פולימרקט (כולל עמלה) ב-3%, התוצאה "נקנית" ביחידה אחת. סימולציה בלבד, ללא כסף אמיתי.',
                compare='השוואת מודלים', model='מודל', bets='הימורים', settled='הוכרעו', won='זכו', pnl='רווח/הפסד',
@@ -288,10 +294,14 @@ def game(game_id):
     g = _view(raw, lang, names) if raw else None
     if g and finished:
         a, b = raw.get('home_score'), raw.get('away_score')
+        if a is not None and b is not None:
+            a, b = int(a), int(b)       # stored as floats (2.0); a score is whole goals
         g.update(finished=True, score=(a, b) if a is not None and b is not None else None,
                  void=raw.get('status') == 'void',
                  actual=(0 if a > b else 1 if a == b else 2) if a is not None and b is not None else None)
     if g:
+        for k in ('finished', 'score', 'void', 'actual'):     # an upcoming game has none of these
+            g.setdefault(k, None)
         probs = [p if p is not None else -1 for p in g['prob']]
         g['fav'] = probs.index(max(probs)) if max(probs) >= 0 else None
         g['upcoming'] = sorted((_view(p, lang, names) for p in items
@@ -431,11 +441,29 @@ def _token_name(outcome, side, home, away, lang):
 @app.route('/sweep')
 def sweep():
     """sweep_v1: deep resting buys that catch panic sales, paper-traded by the sweep_catch Lambda every 5 minutes."""
+    return _panic_page('sweep')
+
+
+@app.route('/cs')
+def cs():
+    """cs_v1: the same Panic catcher on Counter-Strike matches (Lambda sweep_cs, every 5 minutes, paper only)."""
+    return _panic_page('cs')
+
+
+def _cs_token(side, home, away, lang):
+    """A Counter-Strike market has one token per team: side +1 = the first team wins, -1 = the second."""
+    team = home if side > 0 else away
+    return f"{team} מנצחת" if lang == 'he' else f"{team} wins"
+
+
+def _panic_page(page):
     cache = get_cache()
     if not cache.ready:
         return _loading()
     lang = _lang()
-    data = cache.get('sweep', {}) or {}
+    is_cs = page == 'cs'
+    token_name = (lambda o, s, h, a, l: _cs_token(s, h, a, l)) if is_cs else _token_name
+    data = cache.get(page, {}) or {}
     st = data.get('status') or {}
     rows = []
     for p in data.get('positions', []):
@@ -446,7 +474,7 @@ def sweep():
             kick = _local(p.get('kick_ts'))
         stake, pnl = p.get('stake') or 0.0, p.get('pnl')
         rows.append(dict(id=p['doc_id'], kickoff=kick, home=home, away=away, status=p.get('status'), how=p.get('how'),
-                         token=_token_name(p.get('outcome'), p.get('side', 1), home, away, lang), level=p.get('level'),
+                         token=token_name(p.get('outcome'), p.get('side', 1), home, away, lang), level=p.get('level'),
                          c=p.get('c'), L=p.get('L'), T=p.get('T'), q=p.get('q') or 0.0, q_exit=p.get('q_exit') or 0.0,
                          low=p.get('sweep_low'), filled=_local(p.get('fill_ts')), fill_ts=p.get('fill_ts') or 0,
                          mins=p.get('mins_to_kick'), stake=stake, pnl=pnl, liq=p.get('liq_price'),
@@ -488,7 +516,7 @@ def sweep():
     for o in st.get('live') or []:
         home, away = _teams(o.get('title'), o.get('home'), o.get('away'), lang)
         live.append(dict(kickoff=_local(o.get('kick_ts')), home=home, away=away, level=o.get('lvl'), c=o.get('c'),
-                         L=o.get('L'), sm=o.get('sm') or 0.0, token=_token_name(o.get('o'), o.get('s', 1), home, away, lang)))
+                         L=o.get('L'), sm=o.get('sm') or 0.0, token=token_name(o.get('o'), o.get('s', 1), home, away, lang)))
     last_run = st.get('last_run')
     last_run = _local(datetime.fromisoformat(last_run).timestamp()) if last_run else None
     points = [dict(x=r['filled'].strftime('%Y-%m-%dT%H:%M'), y=round(r['running'], 2)) for r in closed if r['filled']]
@@ -496,7 +524,7 @@ def sweep():
     return render_template('sweep.html', t=TEXT[lang], lang=lang, stats=stats, small=stats_sm, points_sm=points_sm, status=st, last_run=last_run, live=live,
                            open=sorted((r for r in rows if r['status'] in ('open', 'held')), key=lambda r: -r['fill_ts']),
                            closed=closed[::-1], trades=sorted(rows, key=lambda r: -r['fill_ts']), points=points,
-                           page='sweep')
+                           page=page, cs=is_cs)
 
 
 _LIVE_MEMO = {}
@@ -647,7 +675,7 @@ def sitemap():
     if not cache.ready:
         return Response('loading', 503, {'Retry-After': '30'})
     now = datetime.now(ISRAEL_TZ).strftime('%Y-%m-%d')
-    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'live', 'about')]
+    pages = [(url_for(e), now, 'hourly' if e != 'about' else 'monthly') for e in ('dashboard', 'games', 'sweep', 'cs', 'live', 'about')]
     for p in cache.get('all_predictions', []):
         if p.get('id'):
             ts = p.get('prediction_timestamp')
