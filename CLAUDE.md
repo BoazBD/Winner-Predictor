@@ -11,6 +11,7 @@ Winner (Israeli bookmaker) odds → betting models, paper-traded against Polymar
 - **`sweep_live` Lambda** (`lambdas/predict_winner_model/live.py`, every minute): **REAL MONEY**. It trades the owner's Polymarket account with the Panic catcher rule. Switch: Firestore `meta/live_control.mode` (off / observe / exit_only / live). Key in AWS Secrets Manager `polymarket/live-trading`; never read, print or copy it. Full context: **`lambdas/predict_winner_model/LIVE_V1.md`**. Offline test: `python3 test_live.py`.
 - Our matcher module is `poly_match.py`, renamed from `polymarket.py` because the Polymarket SDK's import name is `polymarket`.
 - **Site shows 3 models** (value_v1, move_v1, longshot_v1) since 2026-12-15; slack_v1 and oddsflow_v1 still run in the Lambda but are hidden.
+- **One ECR image (`predict-winner-model`) for every Lambda, pinned by digest.** ECR keeps the last 5 images; a Lambda whose image is deleted goes `Inactive` (ImageDeleted) and silently stops. When deploying a new image, move every Lambda still on an old digest within the next few pushes (this stopped sweep_live and sweep_catch on 2026-12-16).
 - **`game_archive`** (Firestore): the predictor copies each game there at kickoff and settles its score, so finished games keep a page (site `/game/<id>`: prediction vs result).
 - **Polymarket price history** moved to `data-api.polymarket.com/v2/prices-history` (`tokenId`, `start`, `end`); the CLOB `/prices-history` was retired on 2026-12-14 (`poly_match.price_at`).
 - **Retired experiments:**
