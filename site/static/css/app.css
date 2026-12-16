@@ -405,3 +405,8 @@ table.gt tbody tr:hover td { background: var(--surface-2); }
 }
 /* number cells are direction:ltr in Hebrew, so a logical border would land on the wrong side: use the physical one */
 [dir="rtl"] table.gt td.gt-first { border-inline-start: 0; border-inline-end: 0; border-right: 1px solid var(--grid); }
+
+/* Dashboard: min-EV filter in the selected model's header */
+.db-evf { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink-2); font-weight: 500; }
+.db-evf select { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.db-evnote { margin: -4px 0 10px; padding: 6px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--ink-2); display: inline-block; }

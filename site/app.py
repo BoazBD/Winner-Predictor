@@ -259,7 +259,8 @@ def dashboard():
     page_no = max(1, min(request.args.get('page', 1, type=int), pages))
     return render_template('dashboard.html', t=TEXT[lang], lang=lang, models=MODELS, model=model, overview=overview,
                            chart=chart, sel=sel, settled=sel['settled'][(page_no - 1) * per_page: page_no * per_page],
-                           page_no=page_no, pages=pages, per_page=per_page, updated=last, page='dashboard')
+                           page_no=page_no, pages=pages, per_page=per_page, updated=last, page='dashboard',
+                           ev_options=EV_OPTIONS, min_ev=min_ev)
 
 
 def _view(g, lang, names):

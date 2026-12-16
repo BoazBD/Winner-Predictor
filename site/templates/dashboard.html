@@ -79,7 +79,13 @@
 <section class="card" id="bets">
   <div class="db-cardhead">
     <h2><i class="dot s{{ cur.slot }}"></i> {{ cur.label }}</h2>
+    <label class="db-evf" title="{{ tr('Show only bets whose edge (EV) was at least this much when they were placed', 'הצגת הימורים שהיתרון (EV) שלהם היה לפחות כזה כשהם הוצבו') }}">{{ tr('Min edge (EV)', 'יתרון (EV) מינימלי') }}
+      <select onchange="location.href=this.value">
+        {% for v in ev_options %}<option value="{{ url(ev=v, page=None) }}#bets" {{ 'selected' if v == min_ev }}>{% if v is none %}{{ tr('All bets', 'כל ההימורים') }}{% elif lang == 'he' %}{{ (v * 100) | pct(0, False) }} ומעלה{% else %}≥ {{ (v * 100) | pct(0, False) }}{% endif %}</option>{% endfor %}
+      </select>
+    </label>
   </div>
+  {% if min_ev is not none %}<p class="db-evnote small">{{ tr('Showing only bets with an edge of at least', 'מוצגים רק הימורים עם יתרון של לפחות') }} <b dir="ltr">{{ (min_ev * 100) | pct(0, False) }}</b>. <a href="{{ url(ev=None, page=None) }}#bets">{{ tr('Show all', 'הצג הכל') }}</a></p>{% endif %}
   <p class="db-desc">{{ models[model]['description_he'] if lang == 'he' else models[model].description }}</p>
 
   <div class="db-kpis">
